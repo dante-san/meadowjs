@@ -167,7 +167,7 @@ export function vrindavan(target: string | HTMLElement, options: Preset | Option
     lookNow.y += (lookWanted.y - lookNow.y) * ease;
     living.look(lookNow.x, lookNow.y);
     if (fade < 1) {
-      fade = Math.min(1, fade + dt / FADE);
+      fade = Math.min(1, fade + gap / 1000 / FADE);
       shown = mix(fadeFrom, wanted, fade);
       paint();
     }
@@ -228,10 +228,16 @@ export function vrindavan(target: string | HTMLElement, options: Preset | Option
       const old = words;
       words = merge(words, more);
       settings = resolve(words);
-      wanted = palette(settings.mood);
-      fadeFrom = shown;
-      fade = frameId ? 0 : 1;
-      if (!frameId) shown = wanted;
+      const colours = palette(settings.mood);
+      if (skyCss(colours) !== skyCss(wanted)) {
+        wanted = colours;
+        fadeFrom = shown;
+        fade = 0;
+      }
+      if (!frameId) {
+        shown = wanted;
+        fade = 1;
+      }
       if (onlyColours(old, words)) {
         living.wind(settings.wind);
         if (!frameId) {

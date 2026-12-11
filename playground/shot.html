@@ -7,6 +7,7 @@
   const box = document.getElementById("box");
   box.style.cssText = `width:${q.get("w") || 1440}px;height:${q.get("h") || 136}px`;
   const o = JSON.parse(q.get("o") || "{}");
+  window.lib = { vrindavan };
   window.scene = vrindavan(box, { ...o, tune: { quality: "full", still: 6, ...o.tune } });
   document.body.dataset.ready = "yes";
 </script>

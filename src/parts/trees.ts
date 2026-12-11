@@ -9,7 +9,7 @@ export function woods(w: World): Part {
   // the meadow's trees, of many kinds and sizes (fewer in lite mode)
   const { treeCount, kinds, trees: density } = w.settings;
   const usual = kinds ? MEADOW_TREES.filter(([kind]) => kinds.includes(kind as TreeKind)) : MEADOW_TREES;
-  const wanted = treeCount === undefined ? MEADOW_TREES.length : treeCount;
+  const wanted = treeCount ?? (density ? MEADOW_TREES.length : 0);
   const pool = Array.from({ length: w.lite ? Math.ceil(wanted / 2) : wanted }, (_, i) => usual[i % usual.length]);
   pool.forEach(([kind, size]: [string, number], i) => {
     const t = TREE_MAKERS[kind](size, i);

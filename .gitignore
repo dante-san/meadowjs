@@ -3,3 +3,5 @@ dist
 *.log
 tests/shots/actual
 .vite
+test-results
+playwright-report

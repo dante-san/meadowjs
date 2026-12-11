@@ -18,8 +18,8 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": [
-    "./dist/vrindavan.cdn.js",
-    "./dist/element.js"
+    "./dist/element.js",
+    "./dist/vrindavan.cdn.js"
   ],
   "files": [
     "dist",
@@ -35,7 +35,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/vrindavan.js"
     },
-    "./cdn": "./dist/vrindavan.cdn.js",
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "import": "./dist/element.js"
+    },
+    "./cdn": {
+      "types": "./dist/cdn.d.ts",
+      "import": "./dist/vrindavan.cdn.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -43,13 +50,17 @@
     "build": "vite build && vite build --mode cdn && tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:page": "playwright test",
+    "size": "node scripts/size.mjs",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build && npm run size"
   },
   "peerDependencies": {
     "three": ">=0.160.0"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",
     "@types/three": "0.187.0",
     "eslint": "9.39.5",

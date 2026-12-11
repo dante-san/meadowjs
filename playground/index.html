@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vrindavan.js playground</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Vrindavan.js</h1>
+      <p>A living landscape for your website. Pick what you like, then copy the line at the bottom of the panel.</p>
+    </header>
+
+    <main>
+      <section class="stage" aria-label="Preview">
+        <div id="frame"><div id="scene"><div class="words"></div></div></div>
+        <p id="stats" role="status"></p>
+      </section>
+
+      <form id="panel" autocomplete="off">
+        <fieldset data-word="preset"><legend>Scene</legend></fieldset>
+        <fieldset data-word="mood"><legend>Time of day</legend></fieldset>
+        <fieldset data-word="river"><legend>River</legend></fieldset>
+        <fieldset data-word="temple"><legend>Temple</legend></fieldset>
+        <fieldset data-word="trees"><legend>Trees</legend></fieldset>
+        <fieldset data-word="life"><legend>Animals and people</legend></fieldset>
+        <fieldset>
+          <legend>Wind</legend>
+          <input id="wind" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Wind" />
+        </fieldset>
+        <fieldset>
+          <legend>Boat along the river</legend>
+          <input id="progress" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Boat along the river" />
+        </fieldset>
+        <fieldset id="look"><legend>Shown as</legend></fieldset>
+        <fieldset id="width"><legend>Width</legend></fieldset>
+        <fieldset id="height"><legend>Height</legend></fieldset>
+        <fieldset class="code">
+          <legend>Your line</legend>
+          <pre id="js"></pre>
+          <button type="button" data-copy="js">Copy for JavaScript</button>
+          <pre id="html"></pre>
+          <button type="button" data-copy="html">Copy for HTML</button>
+          <button type="button" id="pause" aria-pressed="false">Pause</button>
+        </fieldset>
+      </form>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

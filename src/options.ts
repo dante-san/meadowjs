@@ -1,4 +1,4 @@
-import { MOODS, type MoodColors } from "./land/mood";
+import { MOODS, type MoodColors } from "./land/moods";
 
 export type Preset = "vrindavan" | "meadow" | "riverside" | "banner";
 export type Mood = keyof typeof MOODS;

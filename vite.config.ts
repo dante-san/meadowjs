@@ -9,11 +9,12 @@ export default defineConfig(({ command, mode }) => {
     publicDir: false,
     build: {
       target: "es2022",
+      minify: true,
       emptyOutDir: !cdn,
       lib: {
-        entry: cdn ? "src/cdn.ts" : "src/index.ts",
+        entry: cdn ? { "vrindavan.cdn": "src/cdn.ts" } : { vrindavan: "src/index.ts", element: "src/element.ts" },
         formats: ["es"],
-        fileName: () => (cdn ? "vrindavan.cdn.js" : "vrindavan.js"),
+        fileName: (_, name) => `${name}.js`,
       },
       rollupOptions: { external: cdn ? [] : ["three"] },
     },
