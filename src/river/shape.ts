@@ -28,7 +28,7 @@ export function riverBends(line) {
 // The river's width at each point, and how far its middle is pushed sideways: it swells and narrows
 // slowly, and in the bends it widens on the outside (the current cuts the outer bank). It keeps its
 // usual width at point `calm` (the ghat's steps) so they reach the water.
-export function riverShape(line, calm, bends) {
+export function riverShape(line, calm, bends, width = RIVER_W) {
   const s = [0];
   for (let i = 1; i < line.length; i++) s.push(s[i - 1] + line[i].distanceTo(line[i - 1]));
   const at = s[Math.min(calm, s.length - 1)] ?? 0;
@@ -37,7 +37,7 @@ export function riverShape(line, calm, bends) {
   s.forEach((d, i) => {
     const settle = Math.min(1, Math.abs(d - at) / 1.5);
     const swell = settle * Math.min(0.16, Math.abs(bends[i]) * 0.13);
-    widths.push(RIVER_W + settle * (0.03 * Math.sin(d * 0.83) + 0.02 * Math.sin(d * 2.1 + 1.3)) + swell);
+    widths.push(width + settle * (0.03 * Math.sin(d * 0.83) + 0.02 * Math.sin(d * 2.1 + 1.3)) + swell);
     shift.push(-Math.sign(bends[i]) * swell * 0.5);
   });
   return { widths, shift };

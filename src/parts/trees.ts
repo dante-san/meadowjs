@@ -1,0 +1,117 @@
+import { Vector2 } from "three";
+import type { Part, World } from "../core/world";
+import type { TreeKind } from "../options";
+import { MEADOW_TREES, TREE_MAKERS, makeBanana, makeBush, makeTree } from "../things/trees";
+import { TEMPLE_TURN } from "./temple";
+
+export function woods(w: World): Part {
+  const trees = [];
+  // the meadow's trees, of many kinds and sizes (fewer in lite mode)
+  const { treeCount, kinds, trees: density } = w.settings;
+  const usual = kinds ? MEADOW_TREES.filter(([kind]) => kinds.includes(kind as TreeKind)) : MEADOW_TREES;
+  const wanted = treeCount === undefined ? MEADOW_TREES.length : treeCount;
+  const pool = Array.from({ length: w.lite ? Math.ceil(wanted / 2) : wanted }, (_, i) => usual[i % usual.length]);
+  pool.forEach(([kind, size]: [string, number], i) => {
+    const t = TREE_MAKERS[kind](size, i);
+    w.scene.add(t.tree);
+    trees.push({ ...t, kind, slot: i });
+  });
+  // a few small trees on the temple's side of the river, low and to the sides (half in lite mode)
+  const grove = [];
+  for (let i = 0; i < (w.settings.temple ? (w.lite ? 2 : 4) : 0); i++) {
+    const t = (kinds ? TREE_MAKERS[kinds[i % kinds.length]] : [makeBanana, makeTree, makeBanana, makeBush][i])(i % 2 ? 0.6 : 0.95, i + 3);
+    w.scene.add(t.tree);
+    grove.push({ ...t, slot: 14 + i });
+  }
+
+  const layout = () => {
+    // trees: many, of all kinds and sizes, spread across the meadow from past the river's last bend
+    // (so none stands under the sun). Most stand behind, each on whichever bank is nearest its
+    // spot, never in the water, on the sand or on an animal's way; a few bushes and banana plants
+    // stand in front, out of the kirtan's way.
+    const deeper = 1 + w.extra / 4.08; // more land in a taller box: more trees
+    const fits = Math.max(7, Math.round(w.wide * (w.lite ? 0.9 : 1.8) * deeper));
+    const shown = Math.min(trees.length, treeCount === undefined ? Math.round(fits * density) : trees.length);
+    const from = w.temple ? Math.max(0.24, (w.meadowFrom + w.viewW / 2) / w.viewW + 0.03) : 0.02;
+    const onLane = (x, z) => w.lanes.some((l) => x > l.min - 0.35 && x < l.max + 0.35 && Math.abs(z - l.z) < 0.3);
+    const dry = (x, z) => z >= -3.05 && z <= w.zAt(-0.95) && !w.inRiver(x, z, 0.25) && !w.inSand(x, z) && !onLane(x, z);
+    const order = trees.map((t, i) => i).sort((p, q) => ((p * 0.618) % 1) - ((q * 0.618) % 1)); // kinds mixed along the way
+    trees.forEach(({ tree, slot, kind }) => {
+      tree.visible = slot < shown;
+      const at = order.filter((i) => i < shown).indexOf(slot);
+      const f = from + (Math.max(0, at) / Math.max(1, shown - 1)) * (0.98 - from) + ((slot * 13) % 7) / 160;
+      let x = w.xAt(f);
+      if (!w.temple && Math.abs(x - w.sunX) < 0.9) x = w.sunX + (x < w.sunX ? -0.9 : 0.9); // keep the sun clear
+      const small = kind === "bush" || kind === "banana";
+      const front = small && slot % 3 === 0 && (!w.walk || x < w.walk.min - 0.8 || x > w.walk.max + 0.8);
+      let z = w.zAt(0.6);
+      if (!front) {
+        const home = w.zAt(-1.0 - ((slot * 0.618) % 1) * 2.0);
+        z = -3.05; // past the river's farthest bend: always dry
+        for (let d = 0; d <= 2.1 * deeper; d += 0.05) {
+          if (dry(x, home - d)) z = home - d;
+          else if (dry(x, home + d)) z = home + d;
+          else continue;
+          break;
+        }
+      }
+      tree.position.set(x, 0, z);
+      tree.rotation.y = slot;
+    });
+    // the grove: a few small trees on the temple's side of the river (cut off by the bend), low
+    // down and off to the sides: none behind the tower or under the sun. Kept clear of the water,
+    // of the temple and its ghat, and of the ground in front of them. Spots come from an even
+    // scatter, so they spread out but never line up.
+    if (!w.temple) return;
+    const { x: templeX, z: templeZ, scale, landing } = w.temple;
+    const meadow = [...w.line, new Vector2(w.viewW / 2 + 1, 3 + w.extra), new Vector2(w.viewW / 2 + 1, -3.5), new Vector2(w.line[0]?.x ?? 0, -3.5)];
+    const onMeadow = (x, z) => {
+      if (!w.line.length) return x > w.meadowFrom;
+      let inside = false;
+      for (let i = 0, j = meadow.length - 1; i < meadow.length; j = i++) {
+        const a = meadow[i];
+        const b = meadow[j];
+        if (a.y > z !== b.y > z && x < ((b.x - a.x) * (z - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+      }
+      return inside;
+    };
+    const turnC = Math.cos(TEMPLE_TURN);
+    const turnS = Math.sin(TEMPLE_TURN);
+    const nearTemple = (x, z) => {
+      // in the ghat's own directions: lx along the temple towards the steps, lz towards its front
+      const dx = x - templeX;
+      const dz = z - templeZ;
+      const lx = dx * turnC - dz * turnS;
+      const lz = dx * turnS + dz * turnC;
+      return lx > -1.12 * scale - 0.4 && lx < landing + 0.7 && lz > -0.95 * scale - 0.35;
+    };
+    const groveX0 = -w.viewW / 2 + 0.1;
+    const groveX1 = w.meadowFrom - 0.3;
+    const spotsTaken = [];
+    for (let k = 0; k < 400 && spotsTaken.length < grove.length; k++) {
+      const x = groveX0 + ((k * 0.7548777 + 0.31) % 1) * (groveX1 - groveX0);
+      const z = w.zAt(-1.9 + ((k * 0.5698403 + 0.17) % 1) * 2.4);
+      if (x > templeX - 0.9 && x < templeX + 3.0) continue; // the tower, and the sun just right of it
+      if (onMeadow(x, z) || w.inRiver(x, z, 0.25) || w.inSand(x, z) || nearTemple(x, z)) continue;
+      if (spotsTaken.some((q) => Math.hypot(q.x - x, q.y - z) < 0.55)) continue;
+      spotsTaken.push(new Vector2(x, z));
+    }
+    grove.forEach(({ tree, slot }, i) => {
+      tree.visible = i < spotsTaken.length;
+      if (tree.visible) tree.position.set(spotsTaken[i].x, 0, spotsTaken[i].y);
+      tree.rotation.y = slot * 1.7;
+    });
+  };
+
+  const lean = (t) => ({ crown, slot }) => {
+    crown.rotation.z = -w.wind * 0.07 + Math.sin(t * 2.3 + slot) * 0.02 * (0.3 + w.wind);
+    crown.rotation.x = Math.sin(t * 1.7 + slot * 2) * 0.012 * w.wind;
+  };
+  return {
+    layout,
+    step: (_, t) => {
+      trees.forEach(lean(t));
+      grove.forEach(lean(t));
+    },
+  };
+}

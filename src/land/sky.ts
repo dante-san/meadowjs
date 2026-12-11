@@ -14,7 +14,10 @@ export function makeRange({ z, foot, top, step, seed, peaks }) {
     const roll = 0.5 + 0.26 * Math.sin(x * 0.21 + seed) + 0.16 * Math.sin(x * 0.53 + seed * 2.3) + 0.08 * Math.sin(x * 1.37 + seed * 4.1);
     const peak = Math.pow(Math.abs(Math.sin(x * 0.29 + seed * 1.7)), 4) * (0.7 + 0.3 * Math.sin(x * 0.07 + seed));
     xs.push(x);
-    ys.push(baseY + height * Math.min(1, roll * (1 - peaks) + peak * peaks + roll * peaks * 0.35));
+    const rise = roll * (1 - peaks) + peak * peaks + roll * peaks * 0.35;
+    // high parts are eased under the top rather than cut flat, with small notches along the ridge
+    const eased = rise < 0.6 ? rise : 0.6 + 0.4 * Math.tanh((rise - 0.6) / 0.55);
+    ys.push(baseY + height * (eased + peaks * 0.05 * eased * (Math.sin(x * 3.1 + seed) + Math.sin(x * 5.3 + seed * 2))));
   }
   const pos = [];
   const index = [];

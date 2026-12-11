@@ -1,13 +1,12 @@
 import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Vector3 } from "three";
 import { mat, shadowy } from "../core/env";
-import { RIVER_W } from "../river/shape";
 
 // --- The ghat: a raised stone platform under the temple, with broad steps down into the river -----
 export const GHAT_H = 0.15; // the platform's height; the temple stands on it
 export const GHAT_STEPS = 6;
 export const GHAT_TREAD = 0.1;
-// s: the temple's scale. Built in the temple's own directions (it is turned), in scene units.
-export function makeGhat(s) {
+// s: the temple's scale; riverW: the river's width, 0 for no river (then no walkway or post). Built in the temple's own directions (it is turned), in scene units.
+export function makeGhat(s: number, riverW: number) {
   const ghat = new Group();
   const stone = mat("#e3cfa8");
   const stoneDark = mat("#c9b089");
@@ -67,8 +66,11 @@ export function makeGhat(s) {
   posts.castShadow = true;
   ghat.add(posts, flames);
 
-  // a wooden post at the water's edge, where the boat ties up (just upstream of the walkway)
   const landingX = xEnd + GHAT_STEPS * GHAT_TREAD;
+  const landing = new Vector3(landingX, 0, cz);
+  if (!riverW) return { ghat, landing };
+
+  // a wooden post at the water's edge, where the boat ties up (just upstream of the walkway)
   const moor = shadowy(new Mesh(new CylinderGeometry(0.018, 0.022, 0.2, 6), mat("#6b4a2c")));
   moor.position.set(landingX - 0.02, 0.08, cz - 0.26);
   ghat.add(moor);
@@ -78,7 +80,7 @@ export function makeGhat(s) {
   // through, on two long poles, posts in the water and a light handrail
   const wz = cz; // its middle line
   const x0 = xEnd + 2 * GHAT_TREAD; // it rests on the third step from the top
-  const x1 = landingX + RIVER_W / 2 + 0.14 + 0.42; // and on the far bank
+  const x1 = landingX + riverW / 2 + 0.14 + 0.42; // and on the far bank
   const DECK_Y = 0.075;
   const bamboo = new Color("#cfae62");
   const bambooDark = new Color("#a9873f");
@@ -111,5 +113,5 @@ export function makeGhat(s) {
       ghat.add(post);
     }
   }
-  return { ghat, landing: new Vector3(landingX, 0, cz) };
+  return { ghat, landing };
 }
