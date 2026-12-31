@@ -2,7 +2,7 @@
 
 A living landscape for any website: hills, trees, animals, a winding river and a changing sky, in soft 3D. One line to add. Works in a thin header strip, a big hero, a small card or behind the whole page.
 
-**[See it move and try it out](https://dante-san.github.io/meadowjs/)**
+**[See it move](https://dante-san.github.io/meadowjs/)** · **[Make your own scene in the playground](https://dante-san.github.io/meadowjs/playground.html)**, then copy the code
 
 [![A river at dusk, with trees, deer and a rowing boat](tests/shots/riverside-dusk-hero.png)](https://dante-san.github.io/meadowjs/)
 

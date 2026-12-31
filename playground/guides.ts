@@ -32,8 +32,20 @@ const marked = new Marked({
   },
 });
 
+const read = (name: string) => readFileSync(`docs/${name}.md`, "utf8").replace(/\r/g, "");
+// the playground shows how to load the script on each kind of site, taken from its guide
+const STEPS = "virtual:first-steps";
+function firstSteps() {
+  const step = (name: string) => {
+    const found = /\n## (1\. .+\n[\s\S]*?)(?=\n## )/.exec(read(name));
+    if (!found) throw new Error(`docs/${name}.md needs a part called "## 1. Load the script": the playground shows it.`);
+    return marked.parse(`### ${found[1]}`);
+  };
+  return Object.fromEntries(["wordpress", "magento", "drupal", "laravel"].map((name) => [name, step(name)]));
+}
+
 function page(name: Guide) {
-  const [, title, text] = /^# (.+)\n([\s\S]*)$/.exec(readFileSync(`docs/${name}.md`, "utf8").replace(/\r/g, ""))!;
+  const [, title, text] = /^# (.+)\n([\s\S]*)$/.exec(read(name))!;
   const about = name === "add-ons" ? "How to add your own trees, animals, scenes and skies to MeadowJS." : `${title}: how to add a living landscape to your site, step by step.`;
   const list = Object.entries(GUIDES).map(([n, t]) => `<a href="./${n}.html"${n === name ? ' aria-current="page"' : ""}>${t}</a>`).join("");
   return `<!doctype html>
@@ -53,7 +65,7 @@ function page(name: Guide) {
       <nav aria-label="Main">
         <a class="name" href="../index.html">MeadowJS</a>
         <a href="../index.html#scenes">Scenes</a>
-        <a href="../index.html#try">Try it</a>
+        <a href="../playground.html">Playground</a>
         <a href="${REPO}">GitHub</a>
       </nav>
       <h1>${title}</h1>
@@ -82,8 +94,8 @@ export const guideFiles = [...files.keys()];
 
 export const guides = (): Plugin => ({
   name: "guides",
-  resolveId: (id) => (files.has(id.replace(/\\/g, "/")) ? id.replace(/\\/g, "/") : null),
-  load: (id) => (files.has(id) ? page(files.get(id)!) : null),
+  resolveId: (id) => (id === STEPS ? `\0${STEPS}` : files.has(id.replace(/\\/g, "/")) ? id.replace(/\\/g, "/") : null),
+  load: (id) => (id === `\0${STEPS}` ? `export default ${JSON.stringify(firstSteps())}` : files.has(id) ? page(files.get(id)!) : null),
   configureServer(server) {
     server.middlewares.use(async (req, res, next) => {
       const name = /^\/guides\/([\w-]+)\.html(\?.*)?$/.exec(req.url ?? "")?.[1];

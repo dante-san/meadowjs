@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 import { GUIDES } from "../playground/guides";
 
 // How the scene behaves as a guest on someone's page
@@ -281,18 +281,10 @@ for (const name of Object.keys(GUIDES)) {
   });
 }
 
-test("the web page and its try-it panel work", async ({ page }) => {
+test("the front page works", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  const panel = page.locator("#panel");
-  await page.locator('[data-try="vrindavan"]').click();
-  await expect(page.locator("#html")).toHaveText('<div data-meadow="vrindavan"></div>');
-  await panel.getByText("meadow", { exact: true }).click();
-  await panel.getByText("night", { exact: true }).click();
-  await expect(page.locator("#js")).toHaveText('meadow("#header", { mood: "night" });');
-  await expect(page.locator("#html")).toHaveText('<div data-meadow data-mood="night"></div>');
-
   await expect(page.locator("header canvas, #cards canvas, #wood canvas")).toHaveCount(6);
   await page.locator("#mood").getByText("dusk", { exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-mood", "dusk");
@@ -301,5 +293,74 @@ test("the web page and its try-it panel work", async ({ page }) => {
   // nothing sticks out sideways on a phone
   await page.setViewportSize({ width: 360, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.locator('#cards a[href$="#vrindavan"]').click();
+  await expect(page.locator("#made")).toContainText('<div data-meadow="vrindavan" data-mood="day" style="height: 360px">');
   expect(errors).toEqual([]);
+});
+
+test.describe("the playground", () => {
+  const open = async (page: Page, hash = "") => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.text().startsWith("meadow:") && errors.push(m.text()));
+    await page.goto(`/playground.html${hash}`);
+    await page.locator("details").evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+    return errors;
+  };
+  const made = (page: Page) => page.locator("#made");
+  const slide = (page: Page, name: string, value: number) => page.getByRole("slider", { name }).fill(String(value));
+
+  test("writes the code for what you pick, and goes back", async ({ page }) => {
+    const errors = await open(page);
+    await expect(made(page)).toHaveText(/^<div data-meadow="riverside" data-mood="day" style="height: 360px">/);
+    await page.locator("#panel").getByText("Night", { exact: true }).click();
+    await slide(page, "Cows", 4);
+    await slide(page, "Height of the box", 200);
+    await expect(made(page)).toHaveText(/^<div data-meadow="riverside" data-mood="night" data-tune='{"cows":4}' style="height: 200px">/);
+    await page.waitForTimeout(500); // that is one step
+    await page.locator("#panel").getByText("None", { exact: true }).first().click(); // no river
+    await expect(page.getByRole("slider", { name: "Ducks" })).toBeDisabled();
+    await page.locator("#undo").click();
+    await expect(page.getByRole("slider", { name: "Ducks" })).toBeEnabled();
+    await expect(made(page)).toContainText('data-mood="night"');
+    await page.locator("#again").click();
+    await expect(made(page)).toContainText('data-mood="day" style="height: 360px"');
+    expect(errors).toEqual([]);
+  });
+
+  test("the link brings back the same scene", async ({ page }) => {
+    await open(page);
+    await page.locator("#surprise").click();
+    await page.locator("#panel").getByText("Behind the whole page").click();
+    await page.waitForTimeout(600);
+    const [code, link] = [await made(page).textContent(), page.url()];
+    await page.goto("about:blank");
+    await page.goto(link);
+    await expect(made(page)).toHaveText(code!);
+    // a broken link starts a fresh scene
+    await page.goto("about:blank");
+    const errors = await open(page, "#scene=%7Bbroken");
+    await expect(made(page)).toContainText('data-meadow="riverside"');
+    expect(errors).toEqual([]);
+  });
+
+  test("every setting can be moved, and every kind of site has its code", async ({ page }) => {
+    const errors = await open(page);
+    await page.locator("#panel").getByText("Vrindavan", { exact: true }).click();
+    for (const pick of await page.locator("#panel label.pick").all()) if (!(await pick.textContent())!.includes("None")) await pick.click();
+    for (const tick of await page.locator("#panel label.tick").all()) if (await tick.isVisible()) await tick.click();
+    for (const slider of await page.getByRole("slider").all()) if (await slider.isEnabled()) await slider.fill((await slider.getAttribute("max"))!);
+    for (const site of await page.locator("#site label").all()) {
+      await site.click();
+      await expect(page.locator("#steps h3")).toHaveCount(2);
+      await expect(made(page)).toContainText("meadow");
+      expect(await page.locator("#steps pre").count()).toBeGreaterThan(1);
+    }
+    await expect(page.locator("#scene > canvas")).toHaveCount(1);
+    await expect(page.locator("#live")).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect(page.locator("#live")).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    expect(errors).toEqual([]);
+  });
 });

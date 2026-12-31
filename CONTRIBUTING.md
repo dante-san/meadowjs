@@ -3,7 +3,7 @@
 ```bash
 npm install
 npx playwright install chromium   # once, for the browser tests
-npm run dev        # the web page with the try-it panel, at http://localhost:5180
+npm run dev        # the website, at http://localhost:5180 (the playground is /playground.html)
 npm test           # quick checks of the layout, the settings and how much is drawn
 npm run build && npm run test:page  # checks in a real browser, with pictures
 ```
@@ -18,7 +18,7 @@ That's all: its name works in `tune` and in the messages straight away. [docs/ad
 
 Before you send it:
 
-1. Look at it in the try-it panel at every size.
+1. Look at it in the playground, at every screen size.
 2. Run `npm run test:page -- --update-snapshots` and look at the pictures that changed. Send them along.
 3. `npm run lint`, `npm run typecheck`, `npm test` and `npm run size` must pass.
 
@@ -33,8 +33,8 @@ Before you send it:
 - `src/trees/`, `src/animals/`: one file per kind
 - `src/things/`: the other shapes: the boat, the temple, people
 - `src/global.ts`: the one-file version for a normal script tag
-- `playground/`: the web page
-- `docs/`: the guides. The web page shows them too: a new one is a file here and a line in `playground/guides.ts`
+- `playground/`: the website. Its playground lists every tree and animal by itself, so yours is there too
+- `docs/`: the guides. The website shows them too: a new one is a file here and a line in `playground/guides.ts`
 
 ## A few rules
 

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-mood="day">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MeadowJS playground: make your own scene</title>
+    <meta name="description" content="Change every part of the scene, see it move, then copy it to your own website." />
+    <meta property="og:title" content="Make your own MeadowJS scene" />
+    <meta property="og:description" content="Change every part of the scene, see it move, then copy it to your own website." />
+    <meta property="og:image" content="https://dante-san.github.io/meadowjs/preview.png" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body class="paper play">
+    <nav aria-label="Main">
+      <a class="name" href="./index.html">MeadowJS</a>
+      <a href="./index.html#scenes">Scenes</a>
+      <a href="./guides/wordpress.html">Guides</a>
+      <a href="https://github.com/dante-san/meadowjs">GitHub</a>
+    </nav>
+    <main>
+      <h1>Make your own scene</h1>
+      <div class="bench">
+        <div class="view">
+          <div id="stage"><div id="frame"><div id="scene"><div class="words"></div></div></div></div>
+          <div class="tools">
+            <button type="button" id="undo" disabled>Undo</button>
+            <button type="button" id="again">Start again</button>
+            <button type="button" id="surprise">Surprise me</button>
+            <button type="button" id="hold">Pause</button>
+            <button type="button" id="share">Copy link</button>
+            <a class="button main" href="#code">Get the code</a>
+          </div>
+          <p id="stats"></p>
+          <div class="copyable" id="live">
+            <pre></pre>
+            <button type="button" data-copy>Copy</button>
+          </div>
+        </div>
+        <form id="panel" autocomplete="off" aria-label="Settings"></form>
+      </div>
+
+      <section id="code">
+        <h2>Put it on your website</h2>
+        <fieldset id="site"><legend>What is your site made with?</legend></fieldset>
+        <div id="steps"></div>
+      </section>
+    </main>
+    <script type="module" src="./play.ts"></script>
+  </body>
+</html>

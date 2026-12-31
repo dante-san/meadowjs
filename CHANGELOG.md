@@ -4,6 +4,7 @@
 
 - The pause button stays round on sites that give all buttons a smallest size.
 - The guides are pages on the website.
+- A playground with every setting, which writes the code for your kind of site.
 
 ## 0.2.0
 

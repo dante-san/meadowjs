@@ -1,12 +1,16 @@
 # MeadowJS in Laravel
 
-## In a Blade page
+## 1. Load the script
 
-[Download `meadow.min.js`](https://dante-san.github.io/meadowjs/meadow.min.js) and put it in `public/js/`.
+[Download `meadow.min.js`](https://dante-san.github.io/meadowjs/meadow.min.js) and put it in `public/js/`. Then add this to the `<head>` of your layout:
 
 ```blade
 <script src="{{ asset('js/meadow.min.js') }}" defer></script>
+```
 
+## 2. Put a scene on a page
+
+```blade
 <header data-meadow="riverside" data-mood="day" style="height: 320px">
     <h1>{{ $title }}</h1>
 </header>
