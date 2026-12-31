@@ -1,22 +1,34 @@
+import { readFileSync } from "node:fs";
 import { type UserConfig, defineConfig } from "vite";
 
-// `vite` serves the playground; `vite build` makes the npm build (three.js left out, the site
-// brings its own); `vite build --mode cdn` makes one ready file with three.js inside
+const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+const banner = `/*! MeadowJS ${version} | MIT licence | includes three.js (MIT licence, (c) three.js authors) */`;
+
+// `vite` serves the playground. The builds, one per --mode:
+//   npm     for people with a build step; three.js left out, the site brings its own
+//   module  one file with three.js inside, for <script type="module">
+//   script  one file with three.js inside, for a normal <script>; gives the page `meadow`
 export default defineConfig(({ command, mode }): UserConfig => {
   if (command === "serve") return { root: "playground", server: { port: 5180, fs: { allow: [".."] } } };
-  const cdn = mode === "cdn";
+  const build = { target: "es2022", minify: true } as const;
+  const one = (entry: string, name: string, format: "es" | "iife"): UserConfig => ({
+    publicDir: false,
+    build: {
+      ...build,
+      emptyOutDir: false,
+      lib: { entry, formats: [format], name: "meadow", fileName: () => name },
+      rollupOptions: { output: { postBanner: banner, exports: format === "iife" ? "default" : "named" } },
+    },
+  });
+  if (mode === "script") return one("src/global.ts", "meadow.min.js", "iife");
+  if (mode === "module") return one("src/cdn.ts", "meadow.module.js", "es");
   return {
     publicDir: false,
     build: {
-      target: "es2022",
-      minify: true,
-      emptyOutDir: !cdn,
-      lib: {
-        entry: cdn ? { "meadow.cdn": "src/cdn.ts" } : { meadow: "src/index.ts", element: "src/element.ts" },
-        formats: ["es"],
-        fileName: (_, name) => `${name}.js`,
-      },
-      rollupOptions: { external: cdn ? [] : ["three"] },
+      ...build,
+      emptyOutDir: true,
+      lib: { entry: { meadow: "src/index.ts", element: "src/tag.ts" }, formats: ["es"], fileName: (_, name) => `${name}.js` },
+      rollupOptions: { external: ["three"] },
     },
   };
 });

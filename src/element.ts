@@ -1,23 +1,5 @@
-import type { Options, Tune } from "./options";
 import { type MeadowScene, meadow } from "./meadow";
-
-const WORDS = ["preset", "mood", "river", "temple", "trees", "life", "wind", "button", "tune"] as const;
-
-// HTML says everything in text: river (or river="true"), river="false", wind="0.8", tune='{"cows":4}'
-const read = (word: string, text: string): unknown => {
-  if (text === "" || text === "true") return true;
-  if (text === "false") return false;
-  if (word === "wind") return Number(text);
-  if (word === "tune" || word === "button") {
-    try {
-      return JSON.parse(text) as Tune;
-    } catch {
-      console.warn(`meadow: ${word} must be written like ${word === "tune" ? '{"cows":4}' : '{"pause":"Pause","play":"Play"}'}, not ${text}`);
-      return undefined;
-    }
-  }
-  return text;
-};
+import { WORDS, read, wordsOn } from "./words";
 
 const Base = typeof HTMLElement === "undefined" ? (class {} as typeof HTMLElement) : HTMLElement;
 
@@ -27,13 +9,9 @@ export class MeadowElement extends Base {
   /** The running scene, for progress(), pause() and play(). */
   scene: MeadowScene | null = null;
 
-  private words(): Options {
-    const found = WORDS.filter((w) => this.hasAttribute(w)).map((w) => [w, read(w, this.getAttribute(w)!)]);
-    return Object.fromEntries(found);
-  }
   connectedCallback() {
     if (getComputedStyle(this).display === "inline") this.style.display = "block";
-    this.scene = meadow(this, this.words());
+    this.scene = meadow(this, wordsOn(this));
   }
   disconnectedCallback() {
     this.scene?.destroy();
@@ -49,4 +27,7 @@ export class MeadowElement extends Base {
   }
 }
 
-if (typeof customElements !== "undefined" && !customElements.get("meadow-scene")) customElements.define("meadow-scene", MeadowElement);
+/** Makes the tag work. Safe to call more than once. */
+export function defineElement() {
+  if (typeof customElements !== "undefined" && !customElements.get("meadow-scene")) customElements.define("meadow-scene", MeadowElement);
+}

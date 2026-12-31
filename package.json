@@ -20,7 +20,8 @@
   "type": "module",
   "sideEffects": [
     "./dist/element.js",
-    "./dist/meadow.cdn.js"
+    "./dist/meadow.module.js",
+    "./dist/meadow.min.js"
   ],
   "files": [
     "dist",
@@ -30,25 +31,27 @@
   "main": "./dist/meadow.js",
   "module": "./dist/meadow.js",
   "types": "./dist/index.d.ts",
-  "jsdelivr": "./dist/meadow.cdn.js",
+  "jsdelivr": "./dist/meadow.min.js",
+  "unpkg": "./dist/meadow.min.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/meadow.js"
     },
     "./element": {
-      "types": "./dist/element.d.ts",
+      "types": "./dist/tag.d.ts",
       "import": "./dist/element.js"
     },
-    "./cdn": {
+    "./module": {
       "types": "./dist/cdn.d.ts",
-      "import": "./dist/meadow.cdn.js"
+      "import": "./dist/meadow.module.js"
     },
+    "./script": "./dist/meadow.min.js",
     "./package.json": "./package.json"
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --mode cdn && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --mode module && vite build --mode script && tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -66,6 +69,7 @@
     "@types/three": "0.187.0",
     "eslint": "9.39.5",
     "globals": "17.15.0",
+    "requirejs": "2.3.7",
     "three": "0.187.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",

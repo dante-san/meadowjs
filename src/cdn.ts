@@ -1,3 +1,3 @@
-// The one-file version with three.js inside: adds the <meadow-scene> tag and also gives meadow()
+// The one-file module with three.js inside: the <meadow-scene> tag works, and everything can be imported
 export * from "./index";
-export { MeadowElement } from "./element";
+export { MeadowElement } from "./tag";
