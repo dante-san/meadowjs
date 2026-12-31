@@ -5,7 +5,7 @@ import { type Options, type Preset, checked, resolve } from "./options";
 import { type LivingScene, createScene } from "./scene";
 
 /** A running scene. */
-export interface VrindavanScene {
+export interface MeadowScene {
   /** Change any of the words, e.g. `set({ mood: "night" })`. The rest stays as it is. */
   set(options: Preset | Options): void;
   /** Row the boat to a place along the river, 0 to 1: reading progress, scroll, anything. */
@@ -21,7 +21,7 @@ const LEAST_HEIGHT = 140; // an empty box gets this height, so the scene can be 
 const NEAR = 300; // the 3D starts when the box is this many pixels from being seen
 const MOST_AWAKE = 12; // browsers allow about 16 3D canvases at once; the page may have its own
 
-const scenes = new WeakMap<HTMLElement, VrindavanScene>();
+const scenes = new WeakMap<HTMLElement, MeadowScene>();
 const awake = new Set<{ seen: () => boolean; sleep: () => void }>();
 
 // Phones and older computers get the lighter version of the scene
@@ -33,16 +33,16 @@ const weakDevice = () => {
 /**
  * Puts a living landscape behind whatever is in `target`.
  *
- * vrindavan("#header")                     // everything, good defaults
- * vrindavan("#header", "meadow")           // a ready-made scene
- * vrindavan("#header", { mood: "night" })  // a few plain words
- * vrindavan("body")                        // behind the whole page
+ * meadow("#header")                     // a plain meadow
+ * meadow("#header", "riverside")        // another ready-made scene
+ * meadow("#header", { mood: "night" })  // a few plain words
+ * meadow("body")                        // behind the whole page
  *
  * Calling it again on the same box changes the scene that is already there.
  */
-export function vrindavan(target: string | HTMLElement, options: Preset | Options = {}): VrindavanScene {
+export function meadow(target: string | HTMLElement, options: Preset | Options = {}): MeadowScene {
   const host = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
-  if (!host) throw new Error(`vrindavan: nothing on the page matches "${target}".`);
+  if (!host) throw new Error(`meadow: nothing on the page matches "${target}".`);
   const already = scenes.get(host);
   if (already) {
     already.set(options);
@@ -55,7 +55,7 @@ export function vrindavan(target: string | HTMLElement, options: Preset | Option
 
 const wordsOf = (options: Preset | Options) => checked(typeof options === "string" ? { preset: options } : options);
 
-function start(host: HTMLElement, words: Options): VrindavanScene {
+function start(host: HTMLElement, words: Options): MeadowScene {
   let settings = resolve(words);
   const wholePage = host === document.body || host === document.documentElement;
 
@@ -204,7 +204,7 @@ function start(host: HTMLElement, words: Options): VrindavanScene {
       tooSlow = true;
       asked = null;
       update();
-      host.dispatchEvent(new CustomEvent("vrindavan:slow", { bubbles: true }));
+      host.dispatchEvent(new CustomEvent("meadow:slow", { bubbles: true }));
     }
   };
   const frame = (now: number) => {

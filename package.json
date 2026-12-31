@@ -1,39 +1,40 @@
 {
-  "name": "vrindavan",
-  "version": "0.1.0",
-  "description": "A small living landscape for your website: a winding river, trees, animals, a temple and devotees, in soft 3D. One line to add.",
+  "name": "meadowjs",
+  "version": "0.2.0",
+  "description": "A living landscape for any website: meadow, river, trees, animals and sky in soft 3D. One line to add, easy to extend.",
   "keywords": [
+    "background",
+    "animated-background",
+    "landscape",
+    "meadow",
+    "nature",
+    "animals",
     "threejs",
     "3d",
     "webgl",
-    "background",
-    "landscape",
-    "meadow",
-    "river",
-    "temple",
-    "krishna",
-    "vrindavan",
-    "web-component"
+    "web-component",
+    "wordpress",
+    "vrindavan"
   ],
   "license": "MIT",
   "type": "module",
   "sideEffects": [
     "./dist/element.js",
-    "./dist/vrindavan.cdn.js"
+    "./dist/meadow.cdn.js"
   ],
   "files": [
     "dist",
     "README.md",
     "LICENSE"
   ],
-  "main": "./dist/vrindavan.js",
-  "module": "./dist/vrindavan.js",
+  "main": "./dist/meadow.js",
+  "module": "./dist/meadow.js",
   "types": "./dist/index.d.ts",
-  "jsdelivr": "./dist/vrindavan.cdn.js",
+  "jsdelivr": "./dist/meadow.cdn.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/vrindavan.js"
+      "import": "./dist/meadow.js"
     },
     "./element": {
       "types": "./dist/element.d.ts",
@@ -41,7 +42,7 @@
     },
     "./cdn": {
       "types": "./dist/cdn.d.ts",
-      "import": "./dist/vrindavan.cdn.js"
+      "import": "./dist/meadow.cdn.js"
     },
     "./package.json": "./package.json"
   },

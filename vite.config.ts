@@ -12,7 +12,7 @@ export default defineConfig(({ command, mode }) => {
       minify: true,
       emptyOutDir: !cdn,
       lib: {
-        entry: cdn ? { "vrindavan.cdn": "src/cdn.ts" } : { vrindavan: "src/index.ts", element: "src/element.ts" },
+        entry: cdn ? { "meadow.cdn": "src/cdn.ts" } : { meadow: "src/index.ts", element: "src/element.ts" },
         formats: ["es"],
         fileName: (_, name) => `${name}.js`,
       },

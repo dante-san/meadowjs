@@ -80,10 +80,10 @@ test("changes words while running", async ({ page }) => {
 test("can be started and taken away many times", async ({ page }) => {
   const errors = await open(page);
   const lost = await page.evaluate(async () => {
-    const { vrindavan } = (window as any).lib;
+    const { meadow } = (window as any).lib;
     const box = document.getElementById("box")!;
-    for (let i = 0; i < 20; i++) vrindavan(box, "meadow").destroy();
-    const last = vrindavan(box, "meadow");
+    for (let i = 0; i < 20; i++) meadow(box, "meadow").destroy();
+    const last = meadow(box, "meadow");
     const gl = box.querySelector("canvas")!.getContext("webgl2")!;
     const gone = gl.isContextLost();
     last.destroy();
@@ -116,7 +116,7 @@ test("a second call changes the scene that is there", async ({ page }) => {
   await open(page);
   const same = await page.evaluate(() => {
     const { lib, scene } = window as any;
-    return lib.vrindavan("#box", { mood: "night" }) === scene;
+    return lib.meadow("#box", { mood: "night" }) === scene;
   });
   expect(same).toBe(true);
   expect(await page.locator("#box > canvas").count()).toBe(1);
@@ -130,7 +130,7 @@ test("lies still behind the whole page", async ({ page }) => {
     const { lib, scene } = window as any;
     scene.destroy();
     document.body.insertAdjacentHTML("beforeend", '<div style="height:9000px">long page</div>');
-    (window as any).scene = lib.vrindavan("body", { preset: "meadow", tune: { quality: "lite" } });
+    (window as any).scene = lib.meadow("body", { preset: "meadow", tune: { quality: "lite" } });
     scrollTo(0, 5000);
     await new Promise((r) => setTimeout(r, 300));
     const canvas = document.querySelector("canvas")!;
@@ -147,7 +147,7 @@ test("starts the 3D only when the box comes near", async ({ page }) => {
     const { lib, scene } = window as any;
     scene.destroy();
     document.body.insertAdjacentHTML("beforeend", '<div style="height:4000px"></div><div id="far" style="height:136px"></div><div style="height:2000px"></div>');
-    lib.vrindavan("#far", { preset: "meadow", tune: { quality: "lite" } });
+    lib.meadow("#far", { preset: "meadow", tune: { quality: "lite" } });
   });
   await page.waitForTimeout(300);
   expect(await drawnOnly(page, "#far")).toBe(true);
@@ -173,7 +173,7 @@ test("many scenes on one page never use up the browser's 3D", async ({ page }) =
     scene.destroy();
     for (let i = 0; i < 20; i++) {
       document.body.insertAdjacentHTML("beforeend", '<div class="many" style="height:200px;width:300px"></div>');
-      lib.vrindavan(document.body.lastElementChild, { preset: "meadow", life: false, tune: { quality: "lite", still: 1 } });
+      lib.meadow(document.body.lastElementChild, { preset: "meadow", life: false, tune: { quality: "lite", still: 1 } });
     }
   });
   expect(await page.locator(".many > canvas").count()).toBe(20);
@@ -218,7 +218,7 @@ test.describe("on a slow computer", () => {
       window.cancelAnimationFrame = (id) => clearTimeout(id);
       Object.defineProperty(navigator, "hardwareConcurrency", { value: 12 });
       Object.defineProperty(navigator, "deviceMemory", { value: 8 });
-      addEventListener("vrindavan:slow", () => ((window as any).slow = true));
+      addEventListener("meadow:slow", () => ((window as any).slow = true));
     });
     await open(page, { preset: "meadow", life: false, tune: { quality: "auto" } });
     const wide = () => page.evaluate(() => document.querySelector("canvas")!.width);
@@ -248,16 +248,16 @@ test("the tag works, with words inside and changing words", async ({ page }) => 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/tag.html");
-  await page.waitForSelector("vrindavan-scene > canvas", { state: "attached" });
+  await page.waitForSelector("meadow-scene > canvas", { state: "attached" });
   await expect(page.locator("#inside")).toBeVisible();
   await page.evaluate(() => {
-    const tag = document.querySelector("vrindavan-scene")!;
+    const tag = document.querySelector("meadow-scene")!;
     tag.setAttribute("mood", "night");
     tag.setAttribute("river", "");
     tag.removeAttribute("preset");
   });
-  expect(await page.locator("vrindavan-scene > canvas").count()).toBe(1);
-  await page.evaluate(() => document.querySelector("vrindavan-scene")!.remove());
+  expect(await page.locator("meadow-scene > canvas").count()).toBe(1);
+  await page.evaluate(() => document.querySelector("meadow-scene")!.remove());
   expect(errors).toEqual([]);
 });
 
@@ -267,7 +267,7 @@ test("the playground works", async ({ page }) => {
   await page.goto("/");
   await page.getByText("meadow", { exact: true }).click();
   await page.getByText("night", { exact: true }).click();
-  await expect(page.locator("#js")).toHaveText('vrindavan("#header", { preset: "meadow", mood: "night" });');
-  await expect(page.locator("#html")).toHaveText('<vrindavan-scene preset="meadow" mood="night"></vrindavan-scene>');
+  await expect(page.locator("#js")).toHaveText('meadow("#header", { mood: "night" });');
+  await expect(page.locator("#html")).toHaveText('<meadow-scene mood="night"></meadow-scene>');
   expect(errors).toEqual([]);
 });

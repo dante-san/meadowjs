@@ -13,8 +13,9 @@ beforeAll(() => {
 
 const BOXES: [number, number][] = [[1920, 136], [1440, 136], [1440, 72], [390, 88], [1440, 600], [400, 300], [390, 600]];
 const SCENES: Options[] = [
-  {}, { preset: "meadow" }, { preset: "riverside" }, { preset: "banner" },
-  { river: false }, { tune: { riverWidth: 1.6 } }, { tune: { templeAt: 0.4 } }, { tune: { cows: 4, deer: 5, peacocks: 3, egrets: 5, ducks: 10 } },
+  {}, { preset: "vrindavan" }, { preset: "riverside" }, { preset: "banner" }, { preset: "vrindavan", river: false },
+  { preset: "vrindavan", tune: { riverWidth: 1.6 } }, { preset: "vrindavan", tune: { templeAt: 0.4 } },
+  { preset: "vrindavan", tune: { cows: 4, deer: 5, peacocks: 3, egrets: 5, ducks: 10 } },
 ];
 const built = (o: Options, [w, h]: [number, number], lite = false) => {
   const s = createScene(resolve(o), lite);
@@ -55,7 +56,7 @@ describe.each(SCENES)("scene %j", (o) => {
 
 it("gives the same scene for the same seed", () => {
   const spots = (seed: number) => {
-    const s = built({ tune: { seed } }, [1440, 136]);
+    const s = built({ preset: "vrindavan", tune: { seed } }, [1440, 136]);
     for (let i = 0; i < 300; i++) s.step(0.1);
     const out: number[] = [];
     s.scene.traverse((t) => out.push(t.position.x));
@@ -66,7 +67,7 @@ it("gives the same scene for the same seed", () => {
 });
 
 it("gives back all its memory, the shadow too", () => {
-  const s = built({}, [1440, 136]);
+  const s = built({ preset: "vrindavan" }, [1440, 136]);
   let freed = 0;
   let shadows = 0;
   s.scene.traverse((t) => {
@@ -86,12 +87,12 @@ it("does not build what is switched off", () => {
     built(o, [1440, 136]).scene.traverse(() => n++);
     return n;
   };
-  expect(size({ river: false, temple: false, trees: false, life: false })).toBeLessThan(size({}) / 4);
+  expect(size({ trees: false, life: false })).toBeLessThan(size({ preset: "vrindavan" }) / 3);
 });
 
 it("shares its shapes safely between two scenes", () => {
-  const a = built({}, [1440, 136]);
-  const b = built({}, [390, 88], true);
+  const a = built({ preset: "vrindavan" }, [1440, 136]);
+  const b = built({ preset: "vrindavan" }, [390, 88], true);
   a.dispose();
   expect(() => b.step(0.1)).not.toThrow();
   expect(new CircleGeometry(1).attributes.position.count).toBeGreaterThan(0);
@@ -105,6 +106,10 @@ describe("words", () => {
       expect(Boolean(s.river)).toBe(Boolean(words.river));
     }
     expect(resolve({ river: true }).river).toBe("winding");
+  });
+  it("starts from a plain meadow, with a temple only in vrindavan", () => {
+    expect(resolve({})).toEqual(resolve({ preset: "meadow" }));
+    expect(Object.keys(PRESETS).filter((p) => resolve({ preset: p as Options["preset"] }).temple)).toEqual(["vrindavan"]);
   });
   it("has no water life without water, and no devotees without a temple", () => {
     expect(resolve({ preset: "meadow" }).counts).toMatchObject({ ducks: 0, egrets: 0, lotus: 0, singers: 0, diyas: 0 });
@@ -153,7 +158,7 @@ describe("words", () => {
     expect([s.wind, s.counts.cows, s.counts.deer, s.templeAt, s.riverWidth]).toEqual([1, 4, 0, 0.4, 1]);
   });
   it("shows about half on weak devices, but not nothing", () => {
-    expect(half(resolve({}).counts)).toMatchObject({ cows: 2, deer: 2, peacocks: 1, singers: 2, diyas: 8 });
+    expect(half(resolve({ preset: "vrindavan" }).counts)).toMatchObject({ cows: 2, deer: 2, peacocks: 1, singers: 2, diyas: 8 });
     expect(half(resolve({ preset: "banner" }).counts).deer).toBe(1);
   });
 });

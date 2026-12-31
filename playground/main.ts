@@ -1,4 +1,4 @@
-import { type Options, type VrindavanScene, vrindavan } from "../src/index";
+import { type Options, type MeadowScene, meadow } from "../src/index";
 import { PRESETS } from "../src/options";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -24,8 +24,8 @@ const LOOKS: Record<string, string> = {
 };
 
 let options: Options = {};
-let scene: VrindavanScene = vrindavan(box, options);
-const full = () => ({ mood: "dawn", ...PRESETS[options.preset ?? "vrindavan"], preset: options.preset ?? "vrindavan", ...options }) as Record<string, unknown>;
+let scene: MeadowScene = meadow(box, options);
+const full = () => ({ mood: "dawn", ...PRESETS[options.preset ?? "meadow"], preset: options.preset ?? "meadow", ...options }) as Record<string, unknown>;
 
 // one group of choices, as radio buttons
 function group(at: HTMLElement, name: string, values: unknown[], chosen: () => unknown, pick: (v: unknown) => void) {
@@ -42,17 +42,17 @@ function group(at: HTMLElement, name: string, values: unknown[], chosen: () => u
 
 // only what differs from the preset needs saying
 function shortest(): Options {
-  const preset = options.preset ?? "vrindavan";
+  const preset = options.preset ?? "meadow";
   const usual = { mood: "dawn", wind: 0.5, ...PRESETS[preset] } as Record<string, unknown>;
   const said = Object.entries(options).filter(([k, v]) => k !== "preset" && v !== undefined && v !== usual[k]);
-  return { ...(preset === "vrindavan" ? {} : { preset }), ...Object.fromEntries(said) };
+  return { ...(preset === "meadow" ? {} : { preset }), ...Object.fromEntries(said) };
 }
 function sayIt() {
   const o = shortest();
   const keys = Object.keys(o);
   const arg = !keys.length ? "" : keys.length === 1 && o.preset ? `, "${o.preset}"` : `, { ${Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ")} }`;
-  $("#js").textContent = `vrindavan("#header"${arg});`;
-  $("#html").textContent = `<vrindavan-scene${Object.entries(o).map(([k, v]) => ` ${k}="${v}"`).join("")}></vrindavan-scene>`;
+  $("#js").textContent = `meadow("#header"${arg});`;
+  $("#html").textContent = `<meadow-scene${Object.entries(o).map(([k, v]) => ` ${k}="${v}"`).join("")}></meadow-scene>`;
   box.dataset.mood = String(full().mood);
 }
 
@@ -62,7 +62,7 @@ const marks = Object.entries(CHOICES).map(([word, values]) =>
     options = word === "preset" ? { preset: v as Options["preset"], mood: options.mood, wind: options.wind } : { ...options, [word]: v };
     if (word === "preset") {
       scene.destroy();
-      scene = vrindavan(box, options);
+      scene = meadow(box, options);
     } else scene.set({ [word]: v });
     refresh();
   }),

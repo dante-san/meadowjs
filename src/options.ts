@@ -1,12 +1,12 @@
 import { MOODS, type MoodColors } from "./land/moods";
 
-export type Preset = "vrindavan" | "meadow" | "riverside" | "banner";
+export type Preset = "meadow" | "riverside" | "banner" | "vrindavan";
 export type Mood = keyof typeof MOODS;
 export type TreeKind = "kadamba" | "palm" | "banana" | "mango" | "ashoka" | "bush";
 
 /** The few words that describe a scene. Any of them can be left out; the preset fills it in. */
 export interface Options {
-  /** A ready-made scene. Default "vrindavan". */
+  /** A ready-made scene. Default "meadow". */
   preset?: Preset;
   /** Time of day. Default "dawn". Changing it later fades softly. */
   mood?: Mood;
@@ -97,10 +97,10 @@ export interface Counts {
 
 type Words = Required<Pick<Options, "river" | "temple" | "trees" | "life">>;
 export const PRESETS: Record<Preset, Words> = {
-  vrindavan: { river: "winding", temple: true, trees: "many", life: "lively" },
   meadow: { river: false, temple: false, trees: "some", life: "lively" },
   riverside: { river: "winding", temple: false, trees: "many", life: "lively" },
-  banner: { river: "gentle", temple: true, trees: "few", life: "calm" },
+  banner: { river: "gentle", temple: false, trees: "few", life: "calm" },
+  vrindavan: { river: "winding", temple: true, trees: "many", life: "lively" },
 };
 
 const TREES = { few: 0.35, some: 0.65, many: 1 };
@@ -144,14 +144,14 @@ const say = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
 
 function checkedTune(tune: unknown): Tune | undefined {
   if (!isObject(tune)) {
-    console.warn(`vrindavan: "tune" must be written like { cows: 4 }, not ${say(tune)}.`);
+    console.warn(`meadow: "tune" must be written like { cows: 4 }, not ${say(tune)}.`);
     return undefined;
   }
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(tune)) {
     if (value === undefined || value === null) continue;
-    if (!Object.hasOwn(FINE, key)) console.warn(`vrindavan: there is no fine detail "${key}". You can use: ${Object.keys(FINE).join(", ")}.`);
-    else if (!FINE[key][0](value)) console.warn(`vrindavan: "${key}" must be ${FINE[key][1]}, not ${say(value)}.`);
+    if (!Object.hasOwn(FINE, key)) console.warn(`meadow: there is no fine detail "${key}". You can use: ${Object.keys(FINE).join(", ")}.`);
+    else if (!FINE[key][0](value)) console.warn(`meadow: "${key}" must be ${FINE[key][1]}, not ${say(value)}.`);
     else out[key] = value;
   }
   return out as Tune;
@@ -162,11 +162,11 @@ export function checked(options: Options): Options {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(options)) {
     if (value === undefined || value === null) continue;
-    if (!WORDS.includes(key)) console.warn(`vrindavan: there is no setting "${key}". You can use: ${WORDS.join(", ")}.`);
+    if (!WORDS.includes(key)) console.warn(`meadow: there is no setting "${key}". You can use: ${WORDS.join(", ")}.`);
     else if (key === "tune") out.tune = checkedTune(value);
-    else if (key === "wind" && !isNumber(value)) console.warn(`vrindavan: "wind" must be a number from 0 to 1, not ${say(value)}.`);
-    else if (key === "button" && !isYesNo(value) && !(isObject(value) && isText(value.pause) && isText(value.play))) console.warn(`vrindavan: "button" must be true, false or { pause: "…", play: "…" }.`);
-    else if (ALLOWED[key] && !ALLOWED[key].includes(value)) console.warn(`vrindavan: "${key}" can't be "${value}". You can use: ${ALLOWED[key].join(", ")}.`);
+    else if (key === "wind" && !isNumber(value)) console.warn(`meadow: "wind" must be a number from 0 to 1, not ${say(value)}.`);
+    else if (key === "button" && !isYesNo(value) && !(isObject(value) && isText(value.pause) && isText(value.play))) console.warn(`meadow: "button" must be true, false or { pause: "…", play: "…" }.`);
+    else if (ALLOWED[key] && !ALLOWED[key].includes(value)) console.warn(`meadow: "${key}" can't be "${value}". You can use: ${ALLOWED[key].join(", ")}.`);
     else out[key] = value;
   }
   if (out.tune === undefined) delete out.tune;
@@ -178,7 +178,7 @@ const num = (v: unknown, or: number) => (typeof v === "number" && Number.isFinit
 
 /** Turns the few words into everything the scene needs to know. */
 export function resolve(options: Options = {}): Settings {
-  const words = { ...PRESETS[options.preset ?? "vrindavan"], ...options };
+  const words = { ...PRESETS[options.preset ?? "meadow"], ...options };
   const tune = options.tune ?? {};
   const river = words.river === true ? "winding" : words.river;
   const temple = words.temple;

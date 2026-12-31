@@ -1,5 +1,5 @@
 import type { Options, Tune } from "./options";
-import { type VrindavanScene, vrindavan } from "./vrindavan";
+import { type MeadowScene, meadow } from "./meadow";
 
 const WORDS = ["preset", "mood", "river", "temple", "trees", "life", "wind", "button", "tune"] as const;
 
@@ -12,7 +12,7 @@ const read = (word: string, text: string): unknown => {
     try {
       return JSON.parse(text) as Tune;
     } catch {
-      console.warn(`vrindavan: ${word} must be written like ${word === "tune" ? '{"cows":4}' : '{"pause":"Pause","play":"Play"}'}, not ${text}`);
+      console.warn(`meadow: ${word} must be written like ${word === "tune" ? '{"cows":4}' : '{"pause":"Pause","play":"Play"}'}, not ${text}`);
       return undefined;
     }
   }
@@ -21,11 +21,11 @@ const read = (word: string, text: string): unknown => {
 
 const Base = typeof HTMLElement === "undefined" ? (class {} as typeof HTMLElement) : HTMLElement;
 
-/** `<vrindavan-scene preset="meadow" mood="dusk">…your content…</vrindavan-scene>` */
-export class VrindavanElement extends Base {
+/** `<meadow-scene preset="riverside" mood="dusk">…your content…</meadow-scene>` */
+export class MeadowElement extends Base {
   static observedAttributes = WORDS;
   /** The running scene, for progress(), pause() and play(). */
-  scene: VrindavanScene | null = null;
+  scene: MeadowScene | null = null;
 
   private words(): Options {
     const found = WORDS.filter((w) => this.hasAttribute(w)).map((w) => [w, read(w, this.getAttribute(w)!)]);
@@ -33,7 +33,7 @@ export class VrindavanElement extends Base {
   }
   connectedCallback() {
     if (getComputedStyle(this).display === "inline") this.style.display = "block";
-    this.scene = vrindavan(this, this.words());
+    this.scene = meadow(this, this.words());
   }
   disconnectedCallback() {
     this.scene?.destroy();
@@ -49,4 +49,4 @@ export class VrindavanElement extends Base {
   }
 }
 
-if (typeof customElements !== "undefined" && !customElements.get("vrindavan-scene")) customElements.define("vrindavan-scene", VrindavanElement);
+if (typeof customElements !== "undefined" && !customElements.get("meadow-scene")) customElements.define("meadow-scene", MeadowElement);

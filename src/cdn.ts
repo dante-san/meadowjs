@@ -1,3 +1,3 @@
-// The one-file version with three.js inside: adds the <vrindavan-scene> tag and also gives vrindavan()
+// The one-file version with three.js inside: adds the <meadow-scene> tag and also gives meadow()
 export * from "./index";
-export { VrindavanElement } from "./element";
+export { MeadowElement } from "./element";
