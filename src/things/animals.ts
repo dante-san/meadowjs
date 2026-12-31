@@ -1,4 +1,5 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, SphereGeometry } from "three";
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, InstancedMesh, Mesh, Object3D, SphereGeometry } from "three";
+import { bake } from "../core/bake";
 import { mat, shadowy } from "../core/env";
 
 // --- A spotted deer (chital), bow towards +x; legs swing from the hips; a fawn is smaller, no antlers
@@ -53,21 +54,20 @@ export function makeDeer(fawn) {
   }
   body.add(head);
   deer.add(body);
-  const legs = [
-    [0.13, 0.04, 1],
-    [0.13, -0.04, 1],
-    [-0.13, 0.04, -1],
-    [-0.13, -0.04, -1],
-  ].map(([x, z, front]) => {
+  // the two front legs swing together, and so do the two back legs
+  const legs = [1, -1].map((front) => {
     const hip = new Group();
-    const leg = shadowy(new Mesh(new CylinderGeometry(0.014, 0.011, 0.24, 4), coat));
-    leg.position.y = -0.12;
-    hip.add(leg);
-    hip.position.set(x, 0.25, z);
+    for (const z of [0.04, -0.04]) {
+      const leg = shadowy(new Mesh(new CylinderGeometry(0.014, 0.011, 0.24, 4), coat));
+      leg.position.set(0, -0.12, z);
+      hip.add(leg);
+    }
+    hip.position.set(front * 0.13, 0.25, 0);
     body.add(hip);
     return { hip, front };
   });
   if (fawn) deer.scale.setScalar(0.7);
+  bake(deer, [body, head, ...legs.map((l) => l.hip)]);
   return { deer, body, head, legs };
 }
 
@@ -109,28 +109,36 @@ export function makePeacock() {
     bird.add(hip);
     return { hip, phase: i * Math.PI };
   });
-  const fan = new Group();
-  fan.position.set(-0.08, 0.17, 0);
   const featherMat = mat("#2f7d4a");
   const eyeMat = mat("#1d3f8f");
   const ringMat = mat("#d4a017");
-  const feathers = [];
-  for (let i = 0; i < 13; i++) {
-    const pivot = new Group();
-    const vane = new Mesh(new BoxGeometry(0.03, 0.36, 0.004), featherMat);
-    vane.position.y = 0.18;
-    const ring = new Mesh(new SphereGeometry(0.03, 6, 4), ringMat);
-    ring.scale.z = 0.25;
-    ring.position.y = 0.34;
-    const eye = new Mesh(new SphereGeometry(0.018, 6, 4), eyeMat);
-    eye.scale.z = 0.3;
-    eye.position.set(0, 0.34, 0.006);
-    pivot.add(vane, ring, eye);
-    fan.add(pivot);
-    feathers.push({ pivot, a: -1.35 + (i / 12) * 2.7 });
-  }
+  // one feather, drawn 13 times
+  const vane = new Mesh(new BoxGeometry(0.03, 0.36, 0.004), featherMat);
+  vane.position.y = 0.18;
+  const ring = new Mesh(new SphereGeometry(0.03, 6, 4), ringMat);
+  ring.scale.z = 0.25;
+  ring.position.y = 0.34;
+  const eye = new Mesh(new SphereGeometry(0.018, 6, 4), eyeMat);
+  eye.scale.z = 0.3;
+  eye.position.set(0, 0.34, 0.006);
+  const feather = bake(new Group().add(vane, ring, eye)).children[0] as Mesh;
+  const FEATHERS = 13;
+  const fan = new InstancedMesh(feather.geometry, feather.material, FEATHERS);
+  fan.position.set(-0.08, 0.17, 0);
+  fan.frustumCulled = false; // it grows a lot when it opens
   bird.add(fan);
-  return { bird, head, legs, feathers };
+  const at = new Object3D();
+  // open: 0 folded behind … 1 a full fan
+  const spread = (open: number, shiver: number) => {
+    for (let i = 0; i < FEATHERS; i++) {
+      at.rotation.set((-1.35 + (i / (FEATHERS - 1)) * 2.7) * open + shiver, 0, Math.PI / 2 + 0.15 + (0.3 - Math.PI / 2 - 0.15) * open);
+      at.updateMatrix();
+      fan.setMatrixAt(i, at.matrix);
+    }
+    fan.instanceMatrix.needsUpdate = true;
+  };
+  bake(bird, [head, ...legs.map((l) => l.hip)]);
+  return { bird, head, legs, spread };
 }
 
 // --- Cows: the simple blocky ones, a white and a brown; they walk, stop to graze, walk on ------------
@@ -176,5 +184,6 @@ export function makeCow(color) {
     cow.add(hip);
     return { hip, phase };
   });
+  bake(cow, [body, head, tail, ...legs.map((l) => l.hip)]);
   return { cow, body, head, tail, legs };
 }

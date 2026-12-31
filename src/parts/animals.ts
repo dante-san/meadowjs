@@ -181,10 +181,7 @@ export function animals(w: World, counts: Counts): Part {
       p.bird.position.set(p.x, 0, p.depth);
       p.bird.rotation.y = p.yaw;
       const shiver = p.open > 0.9 ? Math.sin(t * 40) * 0.02 : 0;
-      p.feathers.forEach(({ pivot, a }) => {
-        pivot.rotation.z = Math.PI / 2 + 0.15 + (0.3 - Math.PI / 2 - 0.15) * p.open;
-        pivot.rotation.x = a * p.open + shiver;
-      });
+      p.spread(p.open, shiver);
       const swing = Math.sin(p.step) * 0.5 * p.walking;
       p.legs.forEach(({ hip, phase }) => (hip.rotation.z = phase ? -swing : swing));
       const peck = (1 - p.walking) * (1 - p.open) * Math.max(0, Math.sin(t * 2.2 + i * 3)) ** 3;

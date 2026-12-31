@@ -158,9 +158,7 @@ export function plants(w: World, counts: Counts): Part {
     sway(t);
     nod(t);
     flutter(t);
-    clumps.forEach(({ leaves }) =>
-      leaves.forEach(({ leaf, tilt, phase }) => (leaf.rotation.z = tilt - w.wind * 0.14 + Math.sin(t * 2.1 + phase) * 0.06 * w.wind)),
-    );
+    clumps.forEach(({ halves }) => halves.forEach(({ half, phase }) => (half.rotation.z = -w.wind * 0.14 + Math.sin(t * 2.1 + phase) * 0.06 * w.wind)));
     for (let i = 0; i < falling.count; i++) {
       const d = drift[i];
       if (d.fresh) {

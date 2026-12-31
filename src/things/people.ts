@@ -1,4 +1,5 @@
 import { BoxGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry, SRGBColorSpace } from "three";
+import { bake } from "../core/bake";
 import { mat, shadowy } from "../core/env";
 
 // --- Devotees in gerua (saffron) cloth: a dhoti, a chaddar over the shoulder, shaved head, shikha ---
@@ -51,6 +52,7 @@ export function makeDevotee(kind, shade) {
     arms[0].add(lamp);
   }
   person.scale.setScalar(1.1);
+  bake(person, [body, ...arms]);
   return { person, body, arms, kind };
 }
 

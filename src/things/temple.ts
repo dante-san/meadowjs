@@ -1,4 +1,5 @@
 import { BoxGeometry, BufferGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshLambertMaterial, SphereGeometry, TorusGeometry, Vector2 } from "three";
+import { bake } from "../core/bake";
 import { mat, shadowy } from "../core/env";
 
 // --- Shapes for Odisha temples --------------------------------------------------------------------
@@ -283,7 +284,7 @@ export function makeTemple() {
     mesh.position.set(POLE_X, 0, -0.1 + z);
     mesh.rotation.y = Math.PI / 4; // the temple is turned 45°; the flag still flies with the wind, to the right
     temple.add(mesh);
-    return { geo, inner };
+    return { geo, inner, mesh };
   };
   const cloths = [makeCloth(0, ["#ea580c", "#f59e0b"], 0.01), makeCloth(5, ["#b91c1c", "#c2410c"], 0.016)];
 
@@ -307,6 +308,7 @@ export function makeTemple() {
       geo.computeBoundingSphere();
     }
   };
+  bake(temple, cloths.map((c) => c.mesh));
   waveFlag(0);
   return { temple, waveFlag };
 }

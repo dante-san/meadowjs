@@ -1,4 +1,5 @@
 import { BoxGeometry, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial } from "three";
+import { bake } from "../core/bake";
 import { mat } from "../core/env";
 
 // --- Grass: three thin blades from one spot ------------------------------------------------------
@@ -42,10 +43,11 @@ export function leafGeometry(len, wid) {
   return geo;
 }
 
-// A clump of big leaves fanning up from the bottom edge
+// A clump of big leaves fanning up from the bottom edge, in two halves that sway a little apart
 export function makeLeafClump(seed) {
   const clump = new Group();
-  const leaves = [];
+  const halves = [0, 1].map((k) => ({ half: new Group(), phase: seed * 1.3 + k * 1.4 }));
+  clump.add(...halves.map((h) => h.half));
   const count = 7;
   for (let i = 0; i < count; i++) {
     const len = 0.62 + ((i * 37 + seed * 11) % 10) / 24;
@@ -57,10 +59,10 @@ export function makeLeafClump(seed) {
     leaf.rotation.set(-0.35, Math.sin(seed * 3 + i) * 0.5, tilt);
     leaf.position.set(Math.sin(i * 2.1 + seed) * 0.08, 0, (i % 2) * 0.04);
     leaf.receiveShadow = true;
-    clump.add(leaf);
-    leaves.push({ leaf, tilt, phase: seed * 1.3 + i * 0.7 });
+    halves[i % 2].half.add(leaf);
   }
-  return { clump, leaves };
+  bake(clump, halves.map((h) => h.half));
+  return { clump, halves };
 }
 
 // A small flower facing up: five petals round a centre. The petals take each flower's own colour;

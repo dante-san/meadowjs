@@ -1,4 +1,5 @@
 import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Vector3 } from "three";
+import { bake } from "../core/bake";
 import { mat, shadowy } from "../core/env";
 
 // --- The ghat: a raised stone platform under the temple, with broad steps down into the river -----
@@ -68,7 +69,7 @@ export function makeGhat(s: number, riverW: number) {
 
   const landingX = xEnd + GHAT_STEPS * GHAT_TREAD;
   const landing = new Vector3(landingX, 0, cz);
-  if (!riverW) return { ghat, landing };
+  if (!riverW) return { ghat: bake(ghat), landing };
 
   // a wooden post at the water's edge, where the boat ties up (just upstream of the walkway)
   const moor = shadowy(new Mesh(new CylinderGeometry(0.018, 0.022, 0.2, 6), mat("#6b4a2c")));
@@ -113,5 +114,5 @@ export function makeGhat(s: number, riverW: number) {
       ghat.add(post);
     }
   }
-  return { ghat, landing };
+  return { ghat: bake(ghat), landing };
 }

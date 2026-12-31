@@ -3,7 +3,7 @@ import { mat } from "../core/env";
 import type { Part, World } from "../core/world";
 import { glowTexture } from "../land/sky";
 import type { Counts } from "../options";
-import { PAD_GEO, PETAL_GEO, makeDiya, makeDuck, makeEgret } from "../things/water";
+import { PAD_GEO, PETAL_GEO, makeDiyas, makeDuck, makeEgret } from "../things/water";
 
 export function water(w: World, counts: Counts): Part {
   // Life on the water: egrets fishing in the shallows (now and then one flies to a new spot),
@@ -38,10 +38,10 @@ export function water(w: World, counts: Counts): Part {
   w.scene.add(lotusPads, lotusPetals, lotusHearts);
   const padColors = ["#4f9a42", "#3f8a3a", "#5aa64a"].map((c) => new Color(c));
   const diyaGlow = new SpriteMaterial({ map: glowTexture(), color: "#ffb347", blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 });
+  const lamps = makeDiyas(counts.diyas, diyaGlow);
+  if (counts.diyas) w.scene.add(lamps.diyas);
   const diyas = Array.from({ length: counts.diyas }, (_, i) => {
-    const d = makeDiya(diyaGlow);
-    w.scene.add(d.diya);
-    return { ...d, d: 0, off: (((i * 0.618) % 1) - 0.5) * 0.36, spin: (i % 2 ? 1 : -1) * (0.2 + (i % 3) * 0.1) };
+    return { d: 0, off: (((i * 0.618) % 1) - 0.5) * 0.36, spin: (i % 2 ? 1 : -1) * (0.2 + (i % 3) * 0.1) };
   });
   const waterDummy = new Object3D();
 
@@ -164,10 +164,8 @@ export function water(w: World, counts: Counts): Part {
     diyas.forEach((y, i) => {
       y.d = (y.d + 0.04 * dt) % total;
       const q = w.riverAt(y.d, y.off * (w.riverAt(y.d, 0).half / 0.31));
-      y.diya.position.set(q.x, 0.01 + Math.sin(t * 1.6 + i) * 0.003, q.z);
-      y.diya.rotation.y = t * y.spin;
-      y.flame.scale.set(1, 1 + 0.25 * Math.sin(t * 17 + i * 3) * Math.sin(t * 5.3 + i), 1);
-      y.glow.scale.setScalar(0.16 * (1 + 0.1 * Math.sin(t * 13 + i * 2)));
+      const flame = 1 + 0.25 * Math.sin(t * 17 + i * 3) * Math.sin(t * 5.3 + i);
+      lamps.put(i, q.x, 0.01 + Math.sin(t * 1.6 + i) * 0.003, q.z, t * y.spin, flame, 0.16 * (1 + 0.1 * Math.sin(t * 13 + i * 2)));
     });
   };
 

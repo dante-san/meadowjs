@@ -1,4 +1,5 @@
-import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, SphereGeometry, Sprite } from "three";
+import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Sprite, type SpriteMaterial } from "three";
+import { bake } from "../core/bake";
 import { mat, shadowy } from "../core/env";
 
 // --- Life on the water ------------------------------------------------------------------------------
@@ -45,6 +46,7 @@ export function makeEgret() {
     bird.add(pivot);
     return { pivot, side };
   });
+  bake(bird, [neck, legs, ...wings.map((w) => w.pivot)]);
   return { bird, neck, legs, wings };
 }
 
@@ -66,27 +68,37 @@ export function makeDuck(duckling) {
   bill.position.set(0.069, 0.052, 0);
   duck.add(bill);
   duck.scale.setScalar(duckling ? 0.8 : 1.35);
-  return duck;
+  return bake(duck);
 }
 
-// A small clay lamp (diya) floating on a leaf, its flame glowing
-export function makeDiya(glowMat) {
-  const diya = new Group();
-  const plate = new Mesh(new CircleGeometry(0.045, 8), mat("#3f7a34", { side: DoubleSide }));
-  plate.rotation.x = -Math.PI / 2;
-  plate.position.y = 0.003;
-  diya.add(plate);
-  const bowl = new Mesh(new CylinderGeometry(0.026, 0.017, 0.016, 8), mat("#b5532a"));
-  bowl.position.y = 0.011;
-  diya.add(bowl);
-  const flame = new Mesh(new ConeGeometry(0.007, 0.024, 5), new MeshBasicMaterial({ color: "#ffd27a" }));
-  flame.position.y = 0.03;
-  diya.add(flame);
-  const glow = new Sprite(glowMat);
-  glow.position.y = 0.032;
-  glow.scale.setScalar(0.16);
-  diya.add(glow);
-  return { diya, flame, glow };
+// Small clay lamps (diyas) floating on leaves, their flames glowing: one shape drawn many times.
+// `put` says where lamp i is, how far it has turned, and how big its flame and glow are now.
+export function makeDiyas(count: number, glowMat: SpriteMaterial) {
+  const diyas = new Group();
+  const plates = new InstancedMesh(new CircleGeometry(0.045, 8).rotateX(-Math.PI / 2).translate(0, 0.003, 0), mat("#3f7a34", { side: DoubleSide }), count);
+  const bowls = new InstancedMesh(new CylinderGeometry(0.026, 0.017, 0.016, 8).translate(0, 0.011, 0), mat("#b5532a"), count);
+  const flames = new InstancedMesh(new ConeGeometry(0.007, 0.024, 5), new MeshBasicMaterial({ color: "#ffd27a" }), count);
+  const shapes = [plates, bowls, flames];
+  shapes.forEach((m) => (m.frustumCulled = false)); // they drift all over the river
+  const glows = Array.from({ length: count }, () => new Sprite(glowMat));
+  diyas.add(...shapes, ...glows);
+  const at = new Object3D();
+  const put = (i: number, x: number, y: number, z: number, turn: number, flame: number, glow: number) => {
+    at.position.set(x, y, z);
+    at.rotation.y = turn;
+    at.scale.y = 1;
+    at.updateMatrix();
+    plates.setMatrixAt(i, at.matrix);
+    bowls.setMatrixAt(i, at.matrix);
+    at.position.y = y + 0.03;
+    at.scale.y = flame;
+    at.updateMatrix();
+    flames.setMatrixAt(i, at.matrix);
+    glows[i].position.set(x, y + 0.032, z);
+    glows[i].scale.setScalar(glow);
+    shapes.forEach((m) => (m.instanceMatrix.needsUpdate = true));
+  };
+  return { diyas, put };
 }
 
 // Lotus leaves (flat, with a notch) and lotus flowers (petals and a golden heart), many drawn at once

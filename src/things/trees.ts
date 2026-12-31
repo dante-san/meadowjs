@@ -1,4 +1,5 @@
 import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh, SphereGeometry } from "three";
+import { bake } from "../core/bake";
 import { mat, shadowy } from "../core/env";
 
 // --- Trees, bushes, flowers ---------------------------------------------------------------------
@@ -31,6 +32,7 @@ export function makeTree(scale, seed) {
   }
   tree.add(crown);
   tree.scale.setScalar(scale);
+  bake(tree, [crown]);
   return { tree, crown };
 }
 
@@ -106,6 +108,7 @@ export function makePalm(scale, seed) {
   }
   tree.add(crown);
   tree.scale.setScalar(scale);
+  bake(tree, [crown]);
   return { tree, crown };
 }
 
@@ -124,6 +127,7 @@ export function makeAshoka(scale, seed) {
   }
   tree.add(crown);
   tree.scale.setScalar(scale);
+  bake(tree, [crown]);
   return { tree, crown };
 }
 
@@ -151,6 +155,7 @@ export function makeMango(scale, seed) {
   });
   tree.add(crown);
   tree.scale.setScalar(scale);
+  bake(tree, [crown]);
   return { tree, crown };
 }
 
@@ -178,6 +183,7 @@ export function makeBush(scale, seed) {
   }
   tree.add(crown);
   tree.scale.setScalar(scale);
+  bake(tree, [crown]);
   return { tree, crown };
 }
 
@@ -231,6 +237,7 @@ export function makeBanana(scale, seed) {
   });
   tree.add(crown);
   tree.scale.setScalar(scale);
+  bake(tree, [crown]);
   return { tree, crown };
 }
 
@@ -276,5 +283,5 @@ export function makeTulsi() {
   bush.position.y = 0.28;
   bush.scale.y = 1.3;
   g.add(bush);
-  return g;
+  return bake(g);
 }

@@ -1,4 +1,5 @@
 import { BoxGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, Object3D, SphereGeometry, TorusGeometry } from "three";
+import { bake } from "../core/bake";
 import { mat, shadowy } from "../core/env";
 
 // --- The boat: an old wooden country boat with a straw canopy; one man rows it ---------------------
@@ -86,5 +87,6 @@ export function makeBoat() {
     pivot.add(tip);
     return tip;
   });
+  bake(boat, [man, ...arms, ...oars.map((o) => o.pivot)]);
   return { boat, man, oars, arms, tips };
 }

@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: "tests",
   testMatch: "*.spec.ts",
   workers: 4,
+  fullyParallel: true,
   timeout: 90_000,
   snapshotPathTemplate: "tests/shots/{arg}{ext}",
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.005, timeout: 60_000 } },
