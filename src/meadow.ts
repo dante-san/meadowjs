@@ -245,7 +245,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
       button = document.createElement("button");
       button.type = "button";
       button.style.cssText =
-        `position:${wholePage ? "fixed" : "absolute"};right:8px;bottom:8px;z-index:1;width:36px;height:36px;padding:0;border:0;border-radius:50%;` +
+        `position:${wholePage ? "fixed" : "absolute"};right:8px;bottom:8px;z-index:1;width:36px;height:36px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:50%;` +
         "display:grid;place-items:center;background:#0009;color:#fff;cursor:pointer";
       button.addEventListener("click", () => say(!playing()));
       host.append(button);
