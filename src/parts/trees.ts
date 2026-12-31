@@ -1,28 +1,35 @@
-import { Vector2 } from "three";
+import { type Object3D, Vector2 } from "three";
+import { bake } from "../core/bake";
+import { kit } from "../core/kit";
 import type { Part, World } from "../core/world";
-import type { TreeKind } from "../options";
-import { MEADOW_TREES, TREE_MAKERS, makeBanana, makeBush, makeTree } from "../things/trees";
+import { treeMix, trees as treeKinds } from "../registry";
 import { TEMPLE_TURN } from "./temple";
 
+interface Standing {
+  tree: Object3D;
+  crown: Object3D;
+  slot: number;
+}
+
 export function woods(w: World): Part {
-  const trees = [];
+  const make = (kind: string, size: number, seed: number) => {
+    const made = treeKinds[kind].make(size, seed, kit);
+    bake(made.tree, [made.crown]);
+    w.scene.add(made.tree);
+    return made;
+  };
   // the meadow's trees, of many kinds and sizes (fewer in lite mode)
   const { treeCount, kinds, trees: density } = w.settings;
-  const usual = kinds ? MEADOW_TREES.filter(([kind]) => kinds.includes(kind as TreeKind)) : MEADOW_TREES;
-  const wanted = treeCount ?? (density ? MEADOW_TREES.length : 0);
-  const pool = Array.from({ length: w.lite ? Math.ceil(wanted / 2) : wanted }, (_, i) => usual[i % usual.length]);
-  pool.forEach(([kind, size]: [string, number], i) => {
-    const t = TREE_MAKERS[kind](size, i);
-    w.scene.add(t.tree);
-    trees.push({ ...t, kind, slot: i });
+  const mix = treeMix();
+  const usual = kinds ? mix.filter(([kind]) => kinds.includes(kind)) : mix;
+  const wanted = treeCount ?? (density ? mix.length : 0);
+  const trees = Array.from({ length: w.lite ? Math.ceil(wanted / 2) : wanted }, (_, slot) => {
+    const [kind, size] = usual[slot % usual.length];
+    return { ...make(kind, size, slot), small: treeKinds[kind].small, slot };
   });
   // a few small trees on the temple's side of the river, low and to the sides (half in lite mode)
-  const grove = [];
-  for (let i = 0; i < (w.settings.temple ? (w.lite ? 2 : 4) : 0); i++) {
-    const t = (kinds ? TREE_MAKERS[kinds[i % kinds.length]] : [makeBanana, makeTree, makeBanana, makeBush][i])(i % 2 ? 0.6 : 0.95, i + 3);
-    w.scene.add(t.tree);
-    grove.push({ ...t, slot: 14 + i });
-  }
+  const groveKinds = kinds ?? ["banana", "kadamba", "banana", "bush"];
+  const grove = Array.from({ length: w.settings.temple ? (w.lite ? 2 : 4) : 0 }, (_, i) => ({ ...make(groveKinds[i % groveKinds.length], i % 2 ? 0.6 : 0.95, i + 3), slot: 14 + i }));
 
   const layout = () => {
     // trees: many, of all kinds and sizes, spread across the meadow from past the river's last bend
@@ -33,16 +40,15 @@ export function woods(w: World): Part {
     const fits = Math.max(7, Math.round(w.wide * (w.lite ? 0.9 : 1.8) * deeper));
     const shown = Math.min(trees.length, treeCount === undefined ? Math.round(fits * density) : trees.length);
     const from = w.temple ? Math.max(0.24, (w.meadowFrom + w.viewW / 2) / w.viewW + 0.03) : 0.02;
-    const onLane = (x, z) => w.lanes.some((l) => x > l.min - 0.35 && x < l.max + 0.35 && Math.abs(z - l.z) < 0.3);
-    const dry = (x, z) => z >= -3.05 && z <= w.zAt(-0.95) && !w.inRiver(x, z, 0.25) && !w.inSand(x, z) && !onLane(x, z);
+    const onLane = (x: number, z: number) => w.lanes.some((l) => x > l.min - 0.35 && x < l.max + 0.35 && Math.abs(z - l.z) < 0.3);
+    const dry = (x: number, z: number) => z >= -3.05 && z <= w.zAt(-0.95) && !w.inRiver(x, z, 0.25) && !w.inSand(x, z) && !onLane(x, z);
     const order = trees.map((t, i) => i).sort((p, q) => ((p * 0.618) % 1) - ((q * 0.618) % 1)); // kinds mixed along the way
-    trees.forEach(({ tree, slot, kind }) => {
+    trees.forEach(({ tree, slot, small }) => {
       tree.visible = slot < shown;
       const at = order.filter((i) => i < shown).indexOf(slot);
       const f = from + (Math.max(0, at) / Math.max(1, shown - 1)) * (0.98 - from) + ((slot * 13) % 7) / 160;
       let x = w.xAt(f);
       if (!w.temple && Math.abs(x - w.sunX) < 0.9) x = w.sunX + (x < w.sunX ? -0.9 : 0.9); // keep the sun clear
-      const small = kind === "bush" || kind === "banana";
       const front = small && slot % 3 === 0 && (!w.walk || x < w.walk.min - 0.8 || x > w.walk.max + 0.8);
       let z = w.zAt(0.6);
       if (!front) {
@@ -65,7 +71,7 @@ export function woods(w: World): Part {
     if (!w.temple) return;
     const { x: templeX, z: templeZ, scale, landing } = w.temple;
     const meadow = [...w.line, new Vector2(w.viewW / 2 + 1, 3 + w.extra), new Vector2(w.viewW / 2 + 1, -3.5), new Vector2(w.line[0]?.x ?? 0, -3.5)];
-    const onMeadow = (x, z) => {
+    const onMeadow = (x: number, z: number) => {
       if (!w.line.length) return x > w.meadowFrom;
       let inside = false;
       for (let i = 0, j = meadow.length - 1; i < meadow.length; j = i++) {
@@ -77,7 +83,7 @@ export function woods(w: World): Part {
     };
     const turnC = Math.cos(TEMPLE_TURN);
     const turnS = Math.sin(TEMPLE_TURN);
-    const nearTemple = (x, z) => {
+    const nearTemple = (x: number, z: number) => {
       // in the ghat's own directions: lx along the temple towards the steps, lz towards its front
       const dx = x - templeX;
       const dz = z - templeZ;
@@ -87,7 +93,7 @@ export function woods(w: World): Part {
     };
     const groveX0 = -w.viewW / 2 + 0.1;
     const groveX1 = w.meadowFrom - 0.3;
-    const spotsTaken = [];
+    const spotsTaken: Vector2[] = [];
     for (let k = 0; k < 400 && spotsTaken.length < grove.length; k++) {
       const x = groveX0 + ((k * 0.7548777 + 0.31) % 1) * (groveX1 - groveX0);
       const z = w.zAt(-1.9 + ((k * 0.5698403 + 0.17) % 1) * 2.4);
@@ -103,7 +109,7 @@ export function woods(w: World): Part {
     });
   };
 
-  const lean = (t) => ({ crown, slot }) => {
+  const lean = (t: number) => ({ crown, slot }: Standing) => {
     crown.rotation.z = -w.wind * 0.07 + Math.sin(t * 2.3 + slot) * 0.02 * (0.3 + w.wind);
     crown.rotation.x = Math.sin(t * 1.7 + slot * 2) * 0.012 * w.wind;
   };

@@ -4,7 +4,7 @@ import { RIVER_W } from "../river/shape";
 import { GHAT_H, GHAT_STEPS, GHAT_TREAD, makeGhat } from "../things/ghat";
 import { makeDevotee } from "../things/people";
 import { makeTemple } from "../things/temple";
-import { makeTulsi } from "../things/trees";
+import { makeTulsi } from "../things/tulsi";
 
 // The temple is big and stands well forward; turned fairly side-on so its tower (flag under the top
 // edge) and its ghat steps (above the bottom edge) both fit in the strip

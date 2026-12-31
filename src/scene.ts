@@ -1,6 +1,7 @@
 import { type BufferGeometry, type Material, OrthographicCamera, Scene, type Texture } from "three";
 import { CAM_DIST, CAM_TILT, TARGET, VIEW_H } from "./core/env";
 import { seeded } from "./core/random";
+import { kit } from "./core/kit";
 import type { Part, World } from "./core/world";
 import type { Palette } from "./land/mood";
 import { type Settings, half } from "./options";
@@ -13,6 +14,7 @@ import { sky } from "./parts/sky";
 import { templeOnGhat, templeX, tulsiPots } from "./parts/temple";
 import { woods } from "./parts/trees";
 import { water } from "./parts/water";
+import { parts as added } from "./registry";
 
 const HORIZON = 0.24; // the screen height where the land meets the hills
 const NARROWEST = 13; // the scene shows at least this many units across, so there is room for it all
@@ -72,6 +74,7 @@ export function createScene(settings: Settings, lite: boolean) {
   if (settings.boat) parts.push(boatman(w));
   if (counts.singers) parts.push(devotees(w, counts));
   parts.push(plants(w, counts));
+  for (const [name, kind] of Object.entries(added)) if (counts[name]) parts.push(kind.make(w, counts[name], kit));
 
   let width = 0;
   let height = 0;

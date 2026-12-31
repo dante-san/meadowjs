@@ -48,13 +48,13 @@ export function sky(w: World, counts: Counts): Part {
     m.position.set(0, yAt((from + to) / 2, z), z);
     w.scene.add(m);
   });
-  const clouds = [];
-  for (let i = 0; i < 9; i++) {
+  const clouds = Array.from({ length: 9 }, (_, i) => {
     const low = i % 3 !== 2;
     const material = new SpriteMaterial({ map: cloudTexture(i), transparent: true, depthWrite: false });
     const sprite = new Sprite(material);
     const z = low ? -13.6 : -16;
-    clouds.push({
+    w.scene.add(sprite);
+    return {
       sprite,
       z,
       sy: low ? 0.6 + ((i * 7) % 5) * 0.07 : 1.3 + (i % 2) * 0.25,
@@ -62,9 +62,8 @@ export function sky(w: World, counts: Counts): Part {
       start: (i * 0.618) % 1,
       speed: 0.05 + ((i * 3) % 5) * 0.015,
       size: 2.2 + ((i * 5) % 4) * 0.5,
-    });
-    w.scene.add(sprite);
-  }
+    };
+  });
 
   // Sun in the sky (a sphere and a glow), placed far behind everything
   const sunGroup = new Group();
@@ -81,12 +80,11 @@ export function sky(w: World, counts: Counts): Part {
   stars.frustumCulled = false;
   w.scene.add(stars);
 
-  const birds = [];
-  for (let i = 0; i < counts.birds; i++) {
+  const birds = Array.from({ length: counts.birds }, (_, i) => {
     const b = makeBird();
     w.scene.add(b.bird);
-    birds.push({ ...b, offset: i * 0.37, speed: 0.06 + (i % 3) * 0.015, sy: 0.95 + (i % 3) * 0.18 });
-  }
+    return { ...b, offset: i * 0.37, speed: 0.06 + (i % 3) * 0.015, sy: 0.95 + (i % 3) * 0.18 };
+  });
 
   // The camera never moves. The mouse only nudges the sun, which turns the light and so the
   // shadows, and slides the clouds a little.

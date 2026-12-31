@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { CircleGeometry } from "three";
-import { half, resolve, checked, PRESETS, type Options } from "../src/options";
+import { half, resolve, checked, type Options } from "../src/options";
+import { scenes } from "../src/registry";
 import { createScene } from "../src/scene";
 import { drawnScene } from "../src/fallback";
 import { palette } from "../src/land/mood";
@@ -100,7 +101,7 @@ it("shares its shapes safely between two scenes", () => {
 
 describe("words", () => {
   it("fills in from the preset", () => {
-    for (const [preset, words] of Object.entries(PRESETS)) {
+    for (const [preset, words] of Object.entries(scenes)) {
       const s = resolve({ preset: preset as Options["preset"] });
       expect(s.temple).toBe(words.temple);
       expect(Boolean(s.river)).toBe(Boolean(words.river));
@@ -109,7 +110,7 @@ describe("words", () => {
   });
   it("starts from a plain meadow, with a temple only in vrindavan", () => {
     expect(resolve({})).toEqual(resolve({ preset: "meadow" }));
-    expect(Object.keys(PRESETS).filter((p) => resolve({ preset: p as Options["preset"] }).temple)).toEqual(["vrindavan"]);
+    expect(Object.keys(scenes).filter((p) => resolve({ preset: p as Options["preset"] }).temple)).toEqual(["vrindavan"]);
   });
   it("has no water life without water, and no devotees without a temple", () => {
     expect(resolve({ preset: "meadow" }).counts).toMatchObject({ ducks: 0, egrets: 0, lotus: 0, singers: 0, diyas: 0 });

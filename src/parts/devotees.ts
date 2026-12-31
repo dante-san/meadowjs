@@ -6,7 +6,7 @@ import { chantTexture, makeDevotee } from "../things/people";
 export function devotees(w: World, counts: Counts): Part {
   // Devotees in gerua cloth doing sankirtan in the meadow: they walk slowly as a group, singing
   const SHADES = ["#d9661f", "#c75b12", "#e0803a", "#cf6a1a"];
-  const party = ["drum", "arms", "kartal", "arms"].slice(0, counts.singers).map((kind, i) => {
+  const party = (["drum", "arms", "kartal", "arms"] as const).slice(0, counts.singers).map((kind, i) => {
     const d = makeDevotee(kind, SHADES[i]);
     w.scene.add(d.person);
     return { ...d, i };
@@ -27,12 +27,13 @@ export function devotees(w: World, counts: Counts): Part {
   });
   let chantWait = 2;
   let chantNext = 0;
-  const sing = (dt, t) => {
+  const sing = (dt: number, t: number) => {
+    const { min, max } = w.walk ?? { min: 0, max: 0 };
     if (walk.wait > 0) walk.wait -= dt;
     else {
       walk.x += walk.dir * 0.07 * dt;
-      if (walk.x > w.walk.max || walk.x < w.walk.min) {
-        walk.x = Math.min(w.walk.max, Math.max(w.walk.min, walk.x));
+      if (walk.x > max || walk.x < min) {
+        walk.x = Math.min(max, Math.max(min, walk.x));
         walk.dir *= -1;
         walk.wait = 5; // sing in one place a while, then walk back
       }
@@ -74,8 +75,9 @@ export function devotees(w: World, counts: Counts): Part {
   };
 
   const layout = () => {
-    if (!walk.placed || walk.x < w.walk.min || walk.x > w.walk.max) {
-      walk.x = w.walk.min + (w.walk.max - w.walk.min) * 0.3;
+    const { min, max } = w.walk ?? { min: 0, max: 0 };
+    if (!walk.placed || walk.x < min || walk.x > max) {
+      walk.x = min + (max - min) * 0.3;
       walk.placed = true;
     }
   };

@@ -5,7 +5,7 @@ export const RIVER_NEAR = -0.45; // its bends swing between here (nearest us; th
 export const RIVER_FAR = -2.55; // … and here, far back: its far bank stays on the land, short of the hills' foot
 // How sharply the river turns at each point of its middle line, per unit along it: > 0 turning
 // towards its left-hand side (the +normal side below), smoothed over a few points
-export function riverBends(line) {
+export function riverBends(line: Vector2[]) {
   const raw = line.map((p, i) => {
     if (i === 0 || i === line.length - 1) return 0;
     const a = line[i - 1];
@@ -28,12 +28,12 @@ export function riverBends(line) {
 // The river's width at each point, and how far its middle is pushed sideways: it swells and narrows
 // slowly, and in the bends it widens on the outside (the current cuts the outer bank). It keeps its
 // usual width at point `calm` (the ghat's steps) so they reach the water.
-export function riverShape(line, calm, bends, width = RIVER_W) {
+export function riverShape(line: Vector2[], calm: number, bends: number[], width = RIVER_W) {
   const s = [0];
   for (let i = 1; i < line.length; i++) s.push(s[i - 1] + line[i].distanceTo(line[i - 1]));
   const at = s[Math.min(calm, s.length - 1)] ?? 0;
-  const widths = [];
-  const shift = [];
+  const widths: number[] = [];
+  const shift: number[] = [];
   s.forEach((d, i) => {
     const settle = Math.min(1, Math.abs(d - at) / 1.5);
     const swell = settle * Math.min(0.16, Math.abs(bends[i]) * 0.13);
@@ -44,7 +44,7 @@ export function riverShape(line, calm, bends, width = RIVER_W) {
 }
 
 // the unit normal (left-hand side) of a line at point i
-export const lineNormal = (line, i) => {
+export const lineNormal = (line: Vector2[], i: number) => {
   const a = line[Math.max(0, i - 1)];
   const b = line[Math.min(line.length - 1, i + 1)];
   const n = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -53,9 +53,9 @@ export const lineNormal = (line, i) => {
 
 // The river as a flat ribbon along its middle line (points are Vector2 x, z; widths and sideways
 // shifts one per point)
-export function riverGeometry(line, widths, shift) {
-  const pos = [];
-  const index = [];
+export function riverGeometry(line: Vector2[], widths: number[], shift: number[]) {
+  const pos: number[] = [];
+  const index: number[] = [];
   line.forEach((p, i) => {
     const n = lineNormal(line, i);
     const cx = p.x + n.x * shift[i];
@@ -74,10 +74,10 @@ export function riverGeometry(line, widths, shift) {
 // Pale sandbanks on the inside of the river's bigger bends (between points from and to), where
 // slow water drops its sand: crescents, widest at the bend. Also returns round spots covering them,
 // so grass and trees can keep off.
-export function sandGeometry(line, widths, shift, bends, from, to) {
-  const pos = [];
-  const index = [];
-  const spots = [];
+export function sandGeometry(line: Vector2[], widths: number[], shift: number[], bends: number[], from: number, to: number) {
+  const pos: number[] = [];
+  const index: number[] = [];
+  const spots: { x: number; z: number; r: number }[] = [];
   const ds = line[1] ? line[1].distanceTo(line[0]) : 0.2;
   const half = Math.round(1.1 / ds); // points either side of the bend's tip
   let last = -1e9;

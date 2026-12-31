@@ -5,11 +5,11 @@ import { CAM_TILT, yAt } from "../core/env";
 // One mountain range: a jagged ridge line that sinks into mist at its foot. Colours are worked out
 // in paintRange, so they can follow the mood.
 export const RANGE_W = 96;
-export function makeRange({ z, foot, top, step, seed, peaks }) {
+export function makeRange({ z, foot, top, step, seed, peaks }: { z: number; foot: number; top: number; step: number; seed: number; peaks: number }) {
   const baseY = yAt(foot, z);
   const height = (top - foot) / Math.cos(CAM_TILT);
-  const xs = [];
-  const ys = [];
+  const xs: number[] = [];
+  const ys: number[] = [];
   for (let x = -RANGE_W / 2; x <= RANGE_W / 2 + 0.01; x += step) {
     const roll = 0.5 + 0.26 * Math.sin(x * 0.21 + seed) + 0.16 * Math.sin(x * 0.53 + seed * 2.3) + 0.08 * Math.sin(x * 1.37 + seed * 4.1);
     const peak = Math.pow(Math.abs(Math.sin(x * 0.29 + seed * 1.7)), 4) * (0.7 + 0.3 * Math.sin(x * 0.07 + seed));
@@ -19,8 +19,8 @@ export function makeRange({ z, foot, top, step, seed, peaks }) {
     const eased = rise < 0.6 ? rise : 0.6 + 0.4 * Math.tanh((rise - 0.6) / 0.55);
     ys.push(baseY + height * (eased + peaks * 0.05 * eased * (Math.sin(x * 3.1 + seed) + Math.sin(x * 5.3 + seed * 2))));
   }
-  const pos = [];
-  const index = [];
+  const pos: number[] = [];
+  const index: number[] = [];
   const n = xs.length;
   for (let i = 0; i < n; i++) pos.push(xs[i], ys[i], z, xs[i], baseY, z, xs[i], baseY - 4, z);
   for (let i = 0; i < n - 1; i++) {
@@ -41,7 +41,7 @@ export function makeRange({ z, foot, top, step, seed, peaks }) {
   return { mesh, ys, baseY, height, light };
 }
 
-export function paintRange(range, color, mist, haze) {
+export function paintRange(range: ReturnType<typeof makeRange>, color: Color, mist: Color, haze: number) {
   const col = range.mesh.geometry.attributes.color;
   const c = new Color();
   range.ys.forEach((y, i) => {
@@ -61,7 +61,7 @@ export function mistTexture() {
   const c = document.createElement("canvas");
   c.width = 4;
   c.height = 128;
-  const g = c.getContext("2d");
+  const g = c.getContext("2d")!;
   const grad = g.createLinearGradient(0, 0, 0, 128);
   grad.addColorStop(0, "rgba(255,255,255,0)");
   grad.addColorStop(0.55, "rgba(255,255,255,0.7)");
@@ -74,11 +74,11 @@ export function mistTexture() {
 }
 
 // A puffy cloud drawn from soft circles
-export function cloudTexture(seed) {
+export function cloudTexture(seed: number) {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 112;
-  const g = c.getContext("2d");
+  const g = c.getContext("2d")!;
   const puffs = 6 + (seed % 3);
   for (let i = 0; i < puffs; i++) {
     const x = 40 + (i / (puffs - 1)) * 176 + Math.sin(seed * 5 + i * 2.3) * 10;
@@ -116,7 +116,7 @@ export function makeBird() {
 export function glowTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
-  const g = c.getContext("2d");
+  const g = c.getContext("2d")!;
   const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   grad.addColorStop(0, "rgba(255,255,255,1)");
   grad.addColorStop(0.22, "rgba(255,255,255,0.9)");

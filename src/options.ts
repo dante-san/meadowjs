@@ -1,8 +1,12 @@
-import { MOODS, type MoodColors } from "./land/moods";
+import type { MoodColors, MOODS } from "./land/moods";
+import { counted, moods, scenes, trees } from "./registry";
 
-export type Preset = "meadow" | "riverside" | "banner" | "vrindavan";
-export type Mood = keyof typeof MOODS;
-export type TreeKind = "kadamba" | "palm" | "banana" | "mango" | "ashoka" | "bush";
+// a word we know, or one that was added (see add.ts); editors still suggest ours
+type Added = string & {};
+
+export type Preset = "meadow" | "riverside" | "banner" | "vrindavan" | Added;
+export type Mood = keyof typeof MOODS | Added;
+export type Tree = "kadamba" | "palm" | "banana" | "mango" | "ashoka" | "bush" | Added;
 
 /** The few words that describe a scene. Any of them can be left out; the preset fills it in. */
 export interface Options {
@@ -45,7 +49,7 @@ export interface Tune {
   /** Exact number of trees. */
   trees?: number;
   /** Only these kinds of tree. */
-  kinds?: TreeKind[];
+  kinds?: Tree[];
   mountains?: boolean;
   /** 1 is the usual width. */
   riverWidth?: number;
@@ -72,7 +76,7 @@ export interface Settings {
   trees: number; // share of the usual number
   wind: number;
   treeCount?: number;
-  kinds?: TreeKind[];
+  kinds?: Tree[];
   mountains: boolean;
   sky: boolean;
   riverWidth: number;
@@ -80,43 +84,24 @@ export interface Settings {
   templeSize: number;
   seed: number;
   boat: boolean;
+  quality: "auto" | "lite" | "full";
+  still: number | null; // seconds in, for one picture that doesn't move
+  button: boolean | { pause: string; play: string };
   counts: Counts;
 }
-export interface Counts {
-  cows: number;
-  deer: number;
-  peacocks: number;
-  egrets: number;
-  ducks: number;
-  butterflies: number;
-  birds: number;
-  singers: number;
-  diyas: number;
-  lotus: number;
-}
-
-type Words = Required<Pick<Options, "river" | "temple" | "trees" | "life">>;
-export const PRESETS: Record<Preset, Words> = {
-  meadow: { river: false, temple: false, trees: "some", life: "lively" },
-  riverside: { river: "winding", temple: false, trees: "many", life: "lively" },
-  banner: { river: "gentle", temple: false, trees: "few", life: "calm" },
-  vrindavan: { river: "winding", temple: true, trees: "many", life: "lively" },
-};
+/** How many of each thing, by name. */
+export type Counts = Record<string, number>;
 
 const TREES = { few: 0.35, some: 0.65, many: 1 };
-const LIVELY: Counts = { cows: 2, deer: 3, peacocks: 2, egrets: 3, ducks: 5, butterflies: 6, birds: 5, singers: 4, diyas: 16, lotus: 16 };
-const CALM: Counts = { cows: 1, deer: 1, peacocks: 1, egrets: 1, ducks: 2, butterflies: 3, birds: 3, singers: 2, diyas: 8, lotus: 8 };
-const NONE: Counts = { cows: 0, deer: 0, peacocks: 0, egrets: 0, ducks: 0, butterflies: 0, birds: 0, singers: 0, diyas: 8, lotus: 8 };
-const MOST: Counts = { cows: 4, deer: 5, peacocks: 3, egrets: 5, ducks: 10, butterflies: 12, birds: 12, singers: 4, diyas: 40, lotus: 24 };
 
 // what each word may be, for a helpful message when one is mistyped
-const ALLOWED: Record<string, unknown[]> = {
-  preset: Object.keys(PRESETS),
-  mood: Object.keys(MOODS),
-  river: [true, false, "gentle", "winding"],
-  temple: [true, false],
-  trees: [false, "few", "some", "many"],
-  life: [false, "calm", "lively"],
+const ALLOWED: Record<string, () => unknown[]> = {
+  preset: () => Object.keys(scenes),
+  mood: () => Object.keys(moods),
+  river: () => [true, false, "gentle", "winding"],
+  temple: () => [true, false],
+  trees: () => [false, "few", "some", "many"],
+  life: () => [false, "calm", "lively"],
 };
 const WORDS = [...Object.keys(ALLOWED), "wind", "button", "tune"];
 
@@ -124,21 +109,34 @@ const isNumber = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 const isYesNo = (v: unknown) => typeof v === "boolean";
 const isText = (v: unknown) => typeof v === "string";
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const KINDS: TreeKind[] = ["kadamba", "palm", "banana", "mango", "ashoka", "bush"];
+export const isColors = (v: unknown): v is MoodColors => isObject(v) && Array.isArray(v.sky) && v.sky.length === 3 && v.sky.every(isText) && isText(v.sun);
+export const COLORS_LOOK = '{ sky: ["#a9d8f5", "#cdeaf6", "#f2f7e8"], sun: "#fff3b8" }';
 
 // what each fine detail may be: a test, and how to say it
-const NUMBER = [isNumber, "a number"] as const;
-const YES_NO = [isYesNo, "true or false"] as const;
-const FINE: Record<string, readonly [(v: unknown) => boolean, string]> = {
-  ...Object.fromEntries(["cows", "deer", "peacocks", "egrets", "ducks", "butterflies", "birds", "singers", "diyas", "lotus", "trees", "riverWidth", "templeAt", "templeSize", "seed"].map((k) => [k, NUMBER])),
+type Rule = readonly [(v: unknown) => boolean, string];
+const NUMBER: Rule = [isNumber, "a number"];
+const YES_NO: Rule = [isYesNo, "true or false"];
+const FINE: Record<string, Rule> = {
+  trees: NUMBER,
+  riverWidth: NUMBER,
+  templeAt: NUMBER,
+  templeSize: NUMBER,
+  seed: NUMBER,
   boat: YES_NO,
   mountains: YES_NO,
   sky: YES_NO,
-  kinds: [(v) => Array.isArray(v) && v.length > 0 && v.every((k) => KINDS.includes(k)), `a list with any of ${KINDS.join(", ")}`],
-  colors: [(v) => isObject(v) && Array.isArray(v.sky) && v.sky.length === 3 && v.sky.every(isText) && isText(v.sun), 'like { sky: ["#a9d8f5", "#cdeaf6", "#f2f7e8"], sun: "#fff3b8" }'],
+  colors: [isColors, `like ${COLORS_LOOK}`],
   quality: [(v) => v === "auto" || v === "lite" || v === "full", "auto, lite or full"],
   still: [(v) => isYesNo(v) || isNumber(v), "true, false or a number of seconds"],
 };
+const COUNT: Rule = [(v) => isYesNo(v) || isNumber(v), "a number"];
+const fine = (): Record<string, Rule> => ({
+  ...Object.fromEntries(Object.keys(counted()).map((name) => [name, COUNT])),
+  ...FINE,
+  kinds: [(v) => Array.isArray(v) && v.length > 0 && v.every((k) => Object.hasOwn(trees, k)), `a list with any of ${Object.keys(trees).join(", ")}`],
+});
+/** Words that already mean something in `tune`, so nothing added can be called that. */
+export const TAKEN = [...Object.keys(FINE), "kinds"];
 
 const say = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
 
@@ -147,11 +145,12 @@ function checkedTune(tune: unknown): Tune | undefined {
     console.warn(`meadow: "tune" must be written like { cows: 4 }, not ${say(tune)}.`);
     return undefined;
   }
+  const rules = fine();
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(tune)) {
     if (value === undefined || value === null) continue;
-    if (!Object.hasOwn(FINE, key)) console.warn(`meadow: there is no fine detail "${key}". You can use: ${Object.keys(FINE).join(", ")}.`);
-    else if (!FINE[key][0](value)) console.warn(`meadow: "${key}" must be ${FINE[key][1]}, not ${say(value)}.`);
+    if (!Object.hasOwn(rules, key)) console.warn(`meadow: there is no fine detail "${key}". You can use: ${Object.keys(rules).join(", ")}.`);
+    else if (!rules[key][0](value)) console.warn(`meadow: "${key}" must be ${rules[key][1]}, not ${say(value)}.`);
     else out[key] = value;
   }
   return out as Tune;
@@ -166,7 +165,7 @@ export function checked(options: Options): Options {
     else if (key === "tune") out.tune = checkedTune(value);
     else if (key === "wind" && !isNumber(value)) console.warn(`meadow: "wind" must be a number from 0 to 1, not ${say(value)}.`);
     else if (key === "button" && !isYesNo(value) && !(isObject(value) && isText(value.pause) && isText(value.play))) console.warn(`meadow: "button" must be true, false or { pause: "…", play: "…" }.`);
-    else if (ALLOWED[key] && !ALLOWED[key].includes(value)) console.warn(`meadow: "${key}" can't be "${value}". You can use: ${ALLOWED[key].join(", ")}.`);
+    else if (ALLOWED[key] && !ALLOWED[key]().includes(value)) console.warn(`meadow: "${key}" can't be "${value}". You can use: ${ALLOWED[key]().join(", ")}.`);
     else out[key] = value;
   }
   if (out.tune === undefined) delete out.tune;
@@ -178,24 +177,23 @@ const num = (v: unknown, or: number) => (typeof v === "number" && Number.isFinit
 
 /** Turns the few words into everything the scene needs to know. */
 export function resolve(options: Options = {}): Settings {
-  const words = { ...PRESETS[options.preset ?? "meadow"], ...options };
-  const tune = options.tune ?? {};
-  const river = words.river === true ? "winding" : words.river;
-  const temple = words.temple;
-  const base = words.life === "lively" ? LIVELY : words.life === "calm" ? CALM : NONE;
-  const counts = {} as Counts;
-  for (const key of Object.keys(base) as (keyof Counts)[]) {
-    const onWater = key === "egrets" || key === "ducks" || key === "diyas" || key === "lotus";
-    const devotional = key === "singers" || key === "diyas";
-    const usual = devotional && !temple ? 0 : base[key];
-    counts[key] = onWater && !river ? 0 : Math.round(clamp(num(tune[key], usual), 0, MOST[key]));
+  const scene = scenes[options.preset ?? "meadow"];
+  const words = { ...scenes.meadow, ...scene, ...options };
+  const tune: Tune & Record<string, unknown> = { ...scene.tune, ...options.tune };
+  const river = words.river === true ? "winding" : (words.river ?? false);
+  const temple = words.temple ?? false;
+  const counts: Counts = {};
+  for (const [name, many] of Object.entries(counted())) {
+    const usual = many.withTemple && !temple ? 0 : words.life ? many[words.life] : (many.none ?? 0);
+    const asked = tune[name] === false ? 0 : num(tune[name], usual);
+    counts[name] = many.needsRiver && !river ? 0 : Math.round(clamp(asked, 0, many.most));
   }
   return {
-    mood: tune.colors ?? MOODS[options.mood ?? "dawn"],
+    mood: tune.colors ?? moods[words.mood ?? "dawn"],
     river,
     temple,
     trees: words.trees ? TREES[words.trees] : 0,
-    wind: clamp(num(options.wind, 0.5), 0, 1),
+    wind: clamp(num(words.wind, 0.5), 0, 1),
     treeCount: tune.trees === undefined ? undefined : Math.round(clamp(num(tune.trees, 0), 0, 60)),
     kinds: tune.kinds?.length ? tune.kinds : undefined,
     mountains: tune.mountains ?? true,
@@ -205,10 +203,15 @@ export function resolve(options: Options = {}): Settings {
     templeSize: clamp(num(tune.templeSize, 1), 0.5, 1.15),
     seed: num(tune.seed, 7),
     boat: river ? (tune.boat ?? Boolean(words.life)) : false,
+    quality: tune.quality ?? "auto",
+    still: tune.still === undefined || tune.still === false ? null : tune.still === true ? 4 : clamp(tune.still, 0, 60),
+    button: words.button ?? false,
     counts,
   };
 }
 
 /** Phones and older computers: about half as many, but never none of something that is on. */
-export const half = (c: Counts): Counts =>
-  Object.fromEntries(Object.entries(c).map(([k, v]) => [k, k === "cows" || k === "birds" ? v : Math.ceil(v / 2)])) as unknown as Counts;
+export const half = (counts: Counts): Counts => {
+  const all = counted();
+  return Object.fromEntries(Object.entries(counts).map(([name, n]) => [name, all[name]?.sameOnPhones ? n : Math.ceil(n / 2)]));
+};

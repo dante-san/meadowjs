@@ -51,7 +51,7 @@ export function makeEgret() {
 }
 
 // A duck swimming, bow towards +x; a duckling is smaller and yellow
-export function makeDuck(duckling) {
+export function makeDuck(duckling: boolean) {
   const duck = new Group();
   const body = shadowy(new Mesh(new SphereGeometry(0.035, 8, 6), mat(duckling ? "#e3c85a" : "#7a6650")));
   body.scale.set(1.6, 0.75, 1);

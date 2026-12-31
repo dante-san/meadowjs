@@ -85,7 +85,7 @@ export function makeGhat(s: number, riverW: number) {
   const DECK_Y = 0.075;
   const bamboo = new Color("#cfae62");
   const bambooDark = new Color("#a9873f");
-  const slats = [];
+  const slats: number[] = [];
   for (let x = x0 + 0.02, i = 0; x < x1; x += 0.05, i++) if (i % 9 !== 4 && i % 13 !== 8) slats.push(x); // a few missing
   const deck = new InstancedMesh(new CylinderGeometry(0.019, 0.019, 0.34, 6), mat("#ffffff"), slats.length);
   slats.forEach((x, i) => {
@@ -99,7 +99,7 @@ export function makeGhat(s: number, riverW: number) {
   deck.receiveShadow = true;
   ghat.add(deck);
   const pole = mat("#b8954c");
-  const longPole = (len, r) => shadowy(new Mesh(new CylinderGeometry(r, r, len, 6), pole));
+  const longPole = (len: number, r: number) => shadowy(new Mesh(new CylinderGeometry(r, r, len, 6), pole));
   for (const side of [-1, 1]) {
     const under = longPole(x1 - x0, 0.02); // the long poles under the deck
     under.rotation.z = Math.PI / 2;

@@ -5,6 +5,12 @@ import { glowTexture } from "../land/sky";
 import type { Counts } from "../options";
 import { PAD_GEO, PETAL_GEO, makeDiyas, makeDuck, makeEgret } from "../things/water";
 
+interface Spot {
+  x: number;
+  z: number;
+  yaw: number;
+}
+
 export function water(w: World, counts: Counts): Part {
   // Life on the water: egrets fishing in the shallows (now and then one flies to a new spot),
   // ducks paddling along the banks, beds of lotus by the banks, and small lamps (diyas) floating
@@ -12,7 +18,7 @@ export function water(w: World, counts: Counts): Part {
   const egrets = [0, 1, 2, 3, 4].slice(0, counts.egrets).map((i) => {
     const e = makeEgret();
     w.scene.add(e.bird);
-    return { ...e, d: 0, side: i % 2 ? 1 : -1, x: 0, z: 0, yaw: 0, wait: 8 + i * 7, flying: false, u: 0, from: null, to: null, placed: false };
+    return { ...e, d: 0, side: i % 2 ? 1 : -1, x: 0, z: 0, yaw: 0, wait: 8 + i * 7, flying: false, u: 0, from: null as Spot | null, to: null as Spot | null, placed: false };
   });
   // flocks of three (a duck and her ducklings) and two (a pair) in turn
   const kindsOf = [];
@@ -109,16 +115,16 @@ export function water(w: World, counts: Counts): Part {
 
   // Life on the water: egrets fish and now and then fly off to a new spot; ducks paddle to and fro
   // along a bank, the ducklings in a line behind; the lamps drift downstream, flames flickering
-  const egretSpot = (e) => {
+  const egretSpot = (e: { d: number; side: number }): Spot => {
     const q = w.riverAt(e.d, e.side * (w.riverAt(e.d, 0).half - 0.03));
     return { x: q.x, z: q.z, yaw: Math.atan2(-q.dz, q.dx) + e.side * 0.6 };
   };
-  const moveWater = (dt, t) => {
+  const moveWater = (dt: number, t: number) => {
     const total = w.lens[w.lens.length - 1];
     const toSteps = w.lens[Math.max(0, w.toGhat - 1)];
     egrets.forEach((e, i) => {
       e.wait -= dt;
-      if (e.flying) {
+      if (e.flying && e.from && e.to) {
         e.u = Math.min(1, e.u + dt / 2.8);
         const u = e.u * e.u * (3 - 2 * e.u);
         e.bird.position.set(e.from.x + (e.to.x - e.from.x) * u, Math.sin(Math.PI * e.u) * 0.5, e.from.z + (e.to.z - e.from.z) * u);

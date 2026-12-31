@@ -5,7 +5,7 @@ import { mat, shadowy } from "../core/env";
 // --- Devotees in gerua (saffron) cloth: a dhoti, a chaddar over the shoulder, shaved head, shikha ---
 // kind: "arms" (arms raised in kirtan), "drum" (a mridanga across the waist), "kartal" (small
 // cymbals), "aarti" (a lamp in the right hand). Faces +z.
-export function makeDevotee(kind, shade) {
+export function makeDevotee(kind: "arms" | "drum" | "kartal" | "aarti", shade: string) {
   const person = new Group();
   const body = new Group();
   person.add(body);
@@ -57,11 +57,11 @@ export function makeDevotee(kind, shade) {
 }
 
 // "♪ ♫" and "हरे कृष्ण" floating up from the kirtan
-export function chantTexture(text) {
+export function chantTexture(text: string) {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 64;
-  const g = c.getContext("2d");
+  const g = c.getContext("2d")!;
   g.font = '600 38px "Nirmala UI", "Noto Sans Devanagari", "Mangal", serif';
   g.textAlign = "center";
   g.textBaseline = "middle";

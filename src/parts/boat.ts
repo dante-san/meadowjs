@@ -1,4 +1,4 @@
-import { Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from "three";
+import { Mesh, MeshBasicMaterial, RingGeometry, type Vector2, Vector3 } from "three";
 import type { Part, World } from "../core/world";
 import { makeBoat } from "../things/boat";
 
@@ -7,7 +7,7 @@ export function boatman(w: World): Part {
   // steps, or the far end). Until that is first called it rows slowly up and down by itself.
   const { boat, man, oars, arms: rowArms, tips } = makeBoat();
   w.scene.add(boat);
-  const voyage = { auto: true, rest: 8, p: 0.35, target: 0.35, speed: 0, row: 0, idle: 5, phase: 0, dir: 1, yaw: Math.PI, path: [], lens: [0], total: 1, wasIn: false };
+  const voyage = { auto: true, rest: 8, p: 0.35, target: 0.35, speed: 0, row: 0, idle: 5, phase: 0, dir: 1, yaw: Math.PI, path: [] as Vector2[], lens: [0], total: 1, wasIn: false };
   const ripples = [0, 1, 2, 3, 4, 5].map(() => {
     const m = new Mesh(new RingGeometry(0.03, 0.042, 16), new MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, depthWrite: false }));
     m.rotation.x = -Math.PI / 2;
@@ -18,7 +18,7 @@ export function boatman(w: World): Part {
   let nextRipple = 0;
   const tipAt = new Vector3();
   // the spot (x, z) and the way along (dx, dz) at fraction p of the boat's path
-  const along = (p) => {
+  const along = (p: number) => {
     const d = Math.min(1, Math.max(0, p)) * voyage.total;
     const { path, lens } = voyage;
     let i = 1;
@@ -28,7 +28,7 @@ export function boatman(w: World): Part {
     const f = Math.min(1, Math.max(0, (d - lens[i - 1]) / (lens[i] - lens[i - 1] || 1)));
     return { x: a.x + (b.x - a.x) * f, z: a.y + (b.y - a.y) * f, dx: b.x - a.x, dz: b.y - a.y };
   };
-  const rowBoat = (dt, t) => {
+  const rowBoat = (dt: number, t: number) => {
     if (voyage.path.length < 2) return;
     if (voyage.auto && voyage.p === voyage.target) {
       voyage.rest -= dt;
@@ -92,7 +92,7 @@ export function boatman(w: World): Part {
       if (r.age > 1.4) r.m.visible = false;
     });
   };
-  const progress = (p) => {
+  const progress = (p: number) => {
     p = Math.min(1, Math.max(0, p));
     if (voyage.auto) {
       voyage.auto = false;

@@ -16,7 +16,7 @@ export const FACE = [
   [1.05, 0.64],
   [1, 0.64],
 ];
-export const PLAN = [];
+export const PLAN: number[][] = [];
 for (let f = 0; f < 4; f++) {
   const c = Math.cos((f * Math.PI) / 2);
   const s = Math.sin((f * Math.PI) / 2);
@@ -25,10 +25,10 @@ for (let f = 0; f < 4; f++) {
 
 // Stack the plan into a solid: rings are [height, half-width]; a ring at the same height as the
 // one before makes a ledge. Closed on top.
-export function loft(rings) {
-  const pos = [];
+export function loft(rings: number[][]) {
+  const pos: number[] = [];
   const n = PLAN.length;
-  const at = (j, r) => [PLAN[j % n][0] * r[1], r[0], PLAN[j % n][1] * r[1]];
+  const at = (j: number, r: number[]) => [PLAN[j % n][0] * r[1], r[0], PLAN[j % n][1] * r[1]];
   for (let r = 0; r < rings.length - 1; r++) {
     for (let j = 0; j < n; j++) {
       const a = at(j, rings[r]);
@@ -47,7 +47,7 @@ export function loft(rings) {
 }
 
 // Lathe whose every other edge is pulled in: the ribbed stone disc (amalaka) and bell tops
-export function ribbed(points, segments, dip) {
+export function ribbed(points: number[][], segments: number, dip: number) {
   const geo = new LatheGeometry(
     points.map(([r, y]) => new Vector2(r, y)),
     segments,
@@ -83,8 +83,8 @@ export function makeTemple() {
 
   // Main tower
   const W = 0.5;
-  const rings = [];
-  const add = (y, s) => rings.push([y, s * W]);
+  const rings: number[][] = [];
+  const add = (y: number, s: number) => rings.push([y, s * W]);
   // walls with mouldings at the foot and the top
   add(0.12, 1.05);
   add(0.17, 1.05);
@@ -99,7 +99,7 @@ export function makeTemple() {
   // the curved spire, ten storeys, each marked by a groove
   const G0 = 0.72;
   const GH = 1.64;
-  const gs = (u) => 0.97 * (1 - 0.6 * Math.pow(u, 2.2));
+  const gs = (u: number) => 0.97 * (1 - 0.6 * Math.pow(u, 2.2));
   for (let k = 0; k < 10; k++) {
     const u0 = k / 10;
     const u1 = (k + 1) / 10;
@@ -187,10 +187,10 @@ export function makeTemple() {
   temple.add(tower);
 
   // Pidha halls
-  const hall = (x, w, wallH, perGroup) => {
+  const hall = (x: number, w: number, wallH: number, perGroup: number) => {
     const g = new Group();
-    const r = [];
-    const a = (y, s) => r.push([y, s * w]);
+    const r: number[][] = [];
+    const a = (y: number, s: number) => r.push([y, s * w]);
     a(0.12, 1.05);
     a(0.17, 1.05);
     a(0.17, 1.0);
@@ -261,11 +261,11 @@ export function makeTemple() {
   const STEPS = 28;
   const S = 1.15 / LEN; // drawing units -> scene units
 
-  const makeCloth = (inner, colors, z) => {
+  const makeCloth = (inner: number, colors: string[], z: number) => {
     const geo = new BufferGeometry();
     const verts = new Float32Array((STEPS + 1) * 2 * 3);
     const cols = new Float32Array((STEPS + 1) * 2 * 3);
-    const index = [];
+    const index: number[] = [];
     const a = new Color(colors[0]);
     const b = new Color(colors[1]);
     for (let i = 0; i <= STEPS; i++) {
@@ -288,7 +288,7 @@ export function makeTemple() {
   };
   const cloths = [makeCloth(0, ["#ea580c", "#f59e0b"], 0.01), makeCloth(5, ["#b91c1c", "#c2410c"], 0.016)];
 
-  const waveFlag = (time) => {
+  const waveFlag = (time: number) => {
     for (const { geo, inner } of cloths) {
       const pos = geo.attributes.position;
       for (let i = 0; i <= STEPS; i++) {

@@ -90,16 +90,9 @@ function start(host: HTMLElement, words: Options): MeadowScene {
   const lookNow = { x: 0, y: 0 };
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-  const light = () => {
-    const quality = words.tune?.quality ?? "auto";
-    return quality === "auto" ? slow || weakDevice() : quality === "lite";
-  };
-  const stillAt = () => {
-    const still = words.tune?.still;
-    return still === undefined || still === false ? null : still === true ? 4 : Math.min(60, Math.max(0, still));
-  };
+  const light = () => (settings.quality === "auto" ? slow || weakDevice() : settings.quality === "lite");
   const playing = () => asked ?? (!lessMotion.matches && !tooSlow);
-  const moving = () => playing() && stillAt() === null;
+  const moving = () => playing() && settings.still === null;
 
   const draw = () => live && width && live.renderer.render(live.scene.scene, live.scene.camera);
   const paint = () => {
@@ -116,7 +109,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
   // a picture that doesn't move: run ahead a few seconds first, so everything is in its place
   const settle = () => {
     if (!live || moving() || !width) return;
-    for (let left = (stillAt() ?? 4) - live.scene.time(); left > 0; left -= 1 / 30) live.scene.step(Math.min(1 / 30, left));
+    for (let left = (settings.still ?? 4) - live.scene.time(); left > 0; left -= 1 / 30) live.scene.step(Math.min(1 / 30, left));
     draw();
   };
   const build = (renderer: WebGLRenderer) => {
@@ -183,7 +176,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
   // It uses the middle (median) frame time, so one busy moment is not mistaken for a slow device.
   const check = { gaps: [] as number[], from: 0, slow: 0 };
   const watch = (now: number, gap: number) => {
-    if (now < check.from || gap > 250 || words.tune?.quality === "full") return; // skip loading time and tab switches
+    if (now < check.from || gap > 250 || settings.quality === "full") return; // skip loading time and tab switches
     check.gaps.push(gap);
     if (check.gaps.length < 120) return;
     const middle = check.gaps.sort((a, b) => a - b)[60];
@@ -242,7 +235,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
   // --- The pause button, when asked for ---------------------------------------------------------------
   let button: HTMLButtonElement | null = null;
   const showButton = () => {
-    const wants = !gone && words.button && live && stillAt() === null;
+    const wants = !gone && settings.button && live && settings.still === null;
     if (!wants) {
       button?.remove();
       button = null;
@@ -257,7 +250,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
       button.addEventListener("click", () => say(!playing()));
       host.append(button);
     }
-    const label = (typeof words.button === "object" ? words.button : { pause: "Pause the moving picture", play: "Play the moving picture" })[playing() ? "pause" : "play"];
+    const label = (typeof settings.button === "object" ? settings.button : { pause: "Pause the moving picture", play: "Play the moving picture" })[playing() ? "pause" : "play"];
     if (button.title === label) return;
     button.title = label;
     button.setAttribute("aria-label", label);

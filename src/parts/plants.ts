@@ -4,6 +4,17 @@ import type { Part, World } from "../core/world";
 import type { Counts } from "../options";
 import { flowerGeometry, grassGeometry, leafGeometry, makeButterfly, makeLeafClump } from "../things/ground";
 
+interface Leaf {
+  x: number;
+  y: number;
+  z: number;
+  near: number;
+  fall: number;
+  phase: number;
+  spin: number;
+  fresh: boolean;
+}
+
 export function plants(w: World, counts: Counts): Part {
   // Leafy plants along the bottom edge
   const clumps = [0, 1, 2, 3, 4, 5].map((i) => {
@@ -16,29 +27,27 @@ export function plants(w: World, counts: Counts): Part {
   const FALLING = 30;
   const falling = new InstancedMesh(leafGeometry(0.08, 0.032), new MeshLambertMaterial({ side: DoubleSide }), FALLING);
   const leafColors = ["#6ea845", "#c9a227", "#d97706", "#4f8f3f", "#a3b84a"];
-  const drift = [];
+  const drift: Leaf[] = [];
   for (let i = 0; i < FALLING; i++) {
     falling.setColorAt(i, new Color(leafColors[i % leafColors.length]));
     drift.push({ x: 0, y: 0, z: 0, near: 1.1 + ((i * 7) % 9) / 10, fall: 0.22 + ((i * 5) % 7) / 40, phase: i * 1.37, spin: 0.8 + (i % 4) * 0.5, fresh: true });
   }
-  falling.instanceColor.needsUpdate = true;
   w.scene.add(falling);
 
   // Grass tufts that bend in the wind, in waves that roll across the field (one shape drawn many times)
   const GRASS = 320;
   const grass = new InstancedMesh(grassGeometry(), new MeshLambertMaterial({ side: DoubleSide }), GRASS);
-  const tufts = [];
+  const tufts: { f: number; x: number; z: number; home: number; size: number; turn: number; wet: boolean }[] = [];
   for (let i = 0; i < GRASS; i++) {
     const f = (i * 0.6180339 + 0.31) % 1;
     const z = -1.9 + ((i * 37) % 100) / 100 * 3.7;
-    tufts.push({ f, x: 0, z: 0, home: z, size: 0.75 + ((i * 13) % 10) / 20, turn: (i * 2.39) % Math.PI });
+    tufts.push({ f, x: 0, z: 0, home: z, size: 0.75 + ((i * 13) % 10) / 20, turn: (i * 2.39) % Math.PI, wet: false });
     grass.setColorAt(i, new Color(["#5f9a3c", "#6fae45", "#4e8a34", "#7cb84f"][i % 4]));
   }
-  grass.instanceColor.needsUpdate = true;
   grass.receiveShadow = true;
   w.scene.add(grass);
   const tuftDummy = new Object3D();
-  const sway = (t) => {
+  const sway = (t: number) => {
     for (let i = 0; i < grass.count; i++) {
       const g = tufts[i];
       tuftDummy.position.set(g.x, 0, g.z);
@@ -53,16 +62,15 @@ export function plants(w: World, counts: Counts): Part {
   // A meadow of flowers in the grass (one shape drawn many times); they nod in the wind
   const FLOWERS = 170;
   const flowers = new InstancedMesh(flowerGeometry(), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), FLOWERS);
-  const blooms = [];
+  const blooms: { x: number; y: number; z: number; size: number; phase: number; turn: number; wet: boolean }[] = [];
   const bloomColors = ["#fb923c", "#f472b6", "#ffffff", "#fde047", "#c084fc", "#f43f5e", "#fbbf24"];
   for (let i = 0; i < FLOWERS; i++) {
     flowers.setColorAt(i, new Color(bloomColors[i % bloomColors.length]));
-    blooms.push({ x: 0, y: 0, z: 0, size: 1.25 + ((i * 7) % 10) / 12, phase: i * 2.1, turn: i * 1.7 });
+    blooms.push({ x: 0, y: 0, z: 0, size: 1.25 + ((i * 7) % 10) / 12, phase: i * 2.1, turn: i * 1.7, wet: false });
   }
-  flowers.instanceColor.needsUpdate = true;
   w.scene.add(flowers);
   const bloomDummy = new Object3D();
-  const nod = (t) => {
+  const nod = (t: number) => {
     for (let i = 0; i < flowers.count; i++) {
       const b = blooms[i];
       bloomDummy.position.set(b.x, b.y, b.z);
@@ -80,9 +88,9 @@ export function plants(w: World, counts: Counts): Part {
   const butterflies = Array.from({ length: counts.butterflies }, (_, i) => {
     const b = makeButterfly(colors[i % colors.length]);
     w.scene.add(b.fly);
-    return { ...b, home: 0, z0: 0.35 + ((i * 3) % 5) * 0.28, y0: 0.18 + (i % 3) * 0.09, speed: 0.8 + (i % 4) * 0.15, phase: i * 1.9, last: null };
+    return { ...b, home: 0, z0: 0.35 + ((i * 3) % 5) * 0.28, y0: 0.18 + (i % 3) * 0.09, speed: 0.8 + (i % 4) * 0.15, phase: i * 1.9, last: null as { x: number; z: number } | null };
   });
-  const flutter = (t) => {
+  const flutter = (t: number) => {
     butterflies.forEach((b) => {
       if (!b.fly.visible) return;
       const s = b.speed;
@@ -104,13 +112,13 @@ export function plants(w: World, counts: Counts): Part {
   };
 
   const dummy = new Object3D();
-  const placeLeaf = (d, i, t) => {
+  const placeLeaf = (d: Leaf, i: number, t: number) => {
     dummy.position.set(d.x, d.y, d.z);
     dummy.rotation.set(t * d.spin + d.phase, t * d.spin * 0.7 + d.phase * 2, Math.sin(t * 1.5 + d.phase) * 1.2);
     dummy.updateMatrix();
     falling.setMatrixAt(i, dummy.matrix);
   };
-  const resetLeaf = (d, anywhere) => {
+  const resetLeaf = (d: Leaf, anywhere: boolean) => {
     d.y = anywhere ? yAt(w.bottom + w.rand() * w.viewH, d.z) : yAt(w.top + 0.1 + w.rand() * 0.4, d.z);
     d.x = -w.viewW / 2 - 0.8 + w.rand() * (w.viewW + 0.8);
   };
@@ -154,7 +162,7 @@ export function plants(w: World, counts: Counts): Part {
     flutter(0);
   };
 
-  const step = (dt, t) => {
+  const step = (dt: number, t: number) => {
     sway(t);
     nod(t);
     flutter(t);

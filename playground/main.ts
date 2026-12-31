@@ -1,5 +1,5 @@
 import { type Options, type MeadowScene, meadow } from "../src/index";
-import { PRESETS } from "../src/options";
+import { scenes } from "../src/registry";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const box = $("#scene");
@@ -7,7 +7,7 @@ const frame = $("#frame");
 const words = $(".words");
 
 const CHOICES: Record<string, unknown[]> = {
-  preset: Object.keys(PRESETS),
+  preset: Object.keys(scenes),
   mood: ["dawn", "day", "dusk", "night"],
   river: ["winding", "gentle", false],
   temple: [true, false],
@@ -25,7 +25,7 @@ const LOOKS: Record<string, string> = {
 
 let options: Options = {};
 let scene: MeadowScene = meadow(box, options);
-const full = () => ({ mood: "dawn", ...PRESETS[options.preset ?? "meadow"], preset: options.preset ?? "meadow", ...options }) as Record<string, unknown>;
+const full = () => ({ mood: "dawn", ...scenes[options.preset ?? "meadow"], preset: options.preset ?? "meadow", ...options }) as Record<string, unknown>;
 
 // one group of choices, as radio buttons
 function group(at: HTMLElement, name: string, values: unknown[], chosen: () => unknown, pick: (v: unknown) => void) {
@@ -43,7 +43,7 @@ function group(at: HTMLElement, name: string, values: unknown[], chosen: () => u
 // only what differs from the preset needs saying
 function shortest(): Options {
   const preset = options.preset ?? "meadow";
-  const usual = { mood: "dawn", wind: 0.5, ...PRESETS[preset] } as Record<string, unknown>;
+  const usual = { mood: "dawn", wind: 0.5, ...scenes[preset] } as Record<string, unknown>;
   const said = Object.entries(options).filter(([k, v]) => k !== "preset" && v !== undefined && v !== usual[k]);
   return { ...(preset === "meadow" ? {} : { preset }), ...Object.fromEntries(said) };
 }
