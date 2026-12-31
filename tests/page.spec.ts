@@ -261,13 +261,25 @@ test("the tag works, with words inside and changing words", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
-test("the playground works", async ({ page }) => {
+test("the web page and its try-it panel work", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.getByText("meadow", { exact: true }).click();
-  await page.getByText("night", { exact: true }).click();
+  const panel = page.locator("#panel");
+  await page.locator('[data-try="vrindavan"]').click();
+  await expect(page.locator("#html")).toHaveText('<div data-meadow="vrindavan"></div>');
+  await panel.getByText("meadow", { exact: true }).click();
+  await panel.getByText("night", { exact: true }).click();
   await expect(page.locator("#js")).toHaveText('meadow("#header", { mood: "night" });');
-  await expect(page.locator("#html")).toHaveText('<meadow-scene mood="night"></meadow-scene>');
+  await expect(page.locator("#html")).toHaveText('<div data-meadow data-mood="night"></div>');
+
+  await expect(page.locator("header canvas, #cards canvas, #wood canvas")).toHaveCount(6);
+  await page.locator("#mood").getByText("dusk", { exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-mood", "dusk");
+  await page.locator("#hold").click();
+  await expect(page.locator("#hold")).toHaveText("Play");
+  // nothing sticks out sideways on a phone
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   expect(errors).toEqual([]);
 });

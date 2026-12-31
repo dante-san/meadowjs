@@ -1,14 +1,23 @@
-import { type Options, type MeadowScene, meadow } from "../src/index";
+import meadow from "../src/global";
+import type { MeadowScene, Options } from "../src/index";
 import { scenes } from "../src/registry";
+import pine from "./pine.js?raw";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const box = $("#scene");
 const frame = $("#frame");
 const words = $(".words");
 
+const MOODS = ["dawn", "day", "dusk", "night"];
+const CARDS: Record<string, [string, string]> = {
+  meadow: ["Meadow", "Trees, flowers and animals on open grass."],
+  riverside: ["Riverside", "The same meadow, with a winding river and a boat."],
+  banner: ["Banner", "Calm and simple, for a thin strip at the top."],
+  vrindavan: ["Vrindavan", "A temple by the river, with people singing."],
+};
 const CHOICES: Record<string, unknown[]> = {
   preset: Object.keys(scenes),
-  mood: ["dawn", "day", "dusk", "night"],
+  mood: MOODS,
   river: ["winding", "gentle", false],
   temple: [true, false],
   trees: ["many", "some", "few", false],
@@ -24,6 +33,7 @@ const LOOKS: Record<string, string> = {
 };
 
 let options: Options = {};
+let held = matchMedia("(prefers-reduced-motion: reduce)").matches; // is everything on the page paused?
 let scene: MeadowScene = meadow(box, options);
 const full = () => ({ mood: "dawn", ...scenes[options.preset ?? "meadow"], preset: options.preset ?? "meadow", ...options }) as Record<string, unknown>;
 
@@ -52,21 +62,26 @@ function sayIt() {
   const keys = Object.keys(o);
   const arg = !keys.length ? "" : keys.length === 1 && o.preset ? `, "${o.preset}"` : `, { ${Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ")} }`;
   $("#js").textContent = `meadow("#header"${arg});`;
-  $("#html").textContent = `<meadow-scene${Object.entries(o).map(([k, v]) => ` ${k}="${v}"`).join("")}></meadow-scene>`;
+  $("#html").textContent = `<div data-meadow${o.preset ? `="${o.preset}"` : ""}${Object.entries(o).filter(([k]) => k !== "preset").map(([k, v]) => ` data-${k}="${v}"`).join("")}></div>`;
   box.dataset.mood = String(full().mood);
 }
 
 const marks = Object.entries(CHOICES).map(([word, values]) =>
   group($(`[data-word="${word}"]`), word, values, () => full()[word], (v) => {
-    // a new scene brings its own river, temple, trees and life
-    options = word === "preset" ? { preset: v as Options["preset"], mood: options.mood, wind: options.wind } : { ...options, [word]: v };
-    if (word === "preset") {
-      scene.destroy();
-      scene = meadow(box, options);
-    } else scene.set({ [word]: v });
+    if (word === "preset") return choose(v as Options["preset"]);
+    options = { ...options, [word]: v };
+    scene.set({ [word]: v });
     refresh();
   }),
 );
+// a new scene brings its own river, temple, trees and life
+function choose(preset: Options["preset"]) {
+  options = { preset, mood: options.mood, wind: options.wind };
+  scene.destroy();
+  scene = meadow(box, options);
+  if (held) scene.pause();
+  refresh();
+}
 
 const size = { look: "plain", width: "full", height: "300" };
 const fit = () => {
@@ -92,13 +107,6 @@ $<HTMLInputElement>("#wind").addEventListener("input", (e) => {
   sayIt();
 });
 $<HTMLInputElement>("#progress").addEventListener("input", (e) => scene.progress(Number((e.target as HTMLInputElement).value)));
-let paused = false;
-$("#pause").addEventListener("click", (e) => {
-  paused = !paused;
-  if (paused) scene.pause();
-  else scene.play();
-  (e.target as HTMLElement).textContent = paused ? "Play" : "Pause";
-});
 document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
   b.addEventListener("click", async () => {
     await navigator.clipboard.writeText($(`#${b.dataset.copy}`).textContent!);
@@ -124,3 +132,40 @@ requestAnimationFrame(count);
 
 fit();
 refresh();
+
+// --- The rest of the page ---------------------------------------------------------------------------
+$("#cards").innerHTML = Object.entries(CARDS)
+  .map(([name, [title, line]]) => `<article><div data-meadow="${name}"></div><div><div><h3>${title}</h3><p>${line}</p></div><button type="button" data-try="${name}">Try it</button></div></article>`)
+  .join("");
+document.querySelectorAll<HTMLButtonElement>("[data-try]").forEach((b) =>
+  b.addEventListener("click", () => {
+    choose(b.dataset.try as Options["preset"]);
+    $("#try").scrollIntoView();
+  }),
+);
+
+// the pine wood: the code people see is the code that runs
+$("#pine").textContent = pine.trim();
+new Function("meadow", pine)(meadow);
+
+// the page starts at the visitor's own time of day
+const hour = new Date().getHours();
+let mood = hour < 5 || hour >= 20 ? "night" : hour < 9 ? "dawn" : hour < 17 ? "day" : "dusk";
+document.querySelectorAll<HTMLElement>("[data-meadow]").forEach((el) => (el.dataset.mood = mood));
+const everywhere = () => [...document.querySelectorAll<HTMLElement>("[data-meadow], #wood")].map((el) => meadow(el, { mood }));
+const light = () => {
+  document.documentElement.dataset.mood = mood;
+  everywhere();
+  marksOfDay();
+};
+const marksOfDay = group($("#mood"), "page-mood", MOODS, () => mood, (v) => ((mood = String(v)), light()));
+light();
+
+const hold = $("#hold");
+const sayHold = () => (hold.textContent = held ? "Play" : "Pause");
+hold.addEventListener("click", () => {
+  held = !held;
+  [...everywhere(), scene].forEach((s) => (held ? s.pause() : s.play()));
+  sayHold();
+});
+sayHold();

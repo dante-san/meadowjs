@@ -1,51 +1,157 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mood="day">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MeadowJS playground</title>
+    <title>MeadowJS: a living landscape for your website</title>
+    <meta name="description" content="Hills, trees, animals, a river and a changing sky, in soft 3D, behind any part of your website. One line to add. Free and open." />
+    <meta property="og:title" content="MeadowJS" />
+    <meta property="og:description" content="A living landscape for your website. One line to add." />
+    <meta property="og:image" content="https://dante-san.github.io/meadowjs/preview.png" />
+    <meta property="og:url" content="https://dante-san.github.io/meadowjs/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23a9d8f5'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%23fff3b8'/%3E%3Cpath d='M0 20l10-7 9 6 13-3v8a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z' fill='%237ca951'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header class="top">
-      <h1>MeadowJS</h1>
-      <p>A living landscape for your website. Pick what you like, then copy the line at the bottom of the panel.</p>
+    <!-- the page uses MeadowJS the way any page can: data-meadow on a box -->
+    <header id="hero" data-meadow="riverside">
+      <nav aria-label="Main">
+        <a class="name" href="#hero">MeadowJS</a>
+        <a href="#add">Add it</a>
+        <a href="#scenes">Scenes</a>
+        <a href="#try">Try it</a>
+        <a href="https://github.com/dante-san/meadowjs">GitHub</a>
+      </nav>
+      <div class="hello">
+        <h1>A living landscape for your website</h1>
+        <p>Trees, animals, a river and a changing sky. One line to add, and free.</p>
+      </div>
+      <div class="light">
+        <fieldset id="mood"><legend class="unseen">Time of day on this page</legend></fieldset>
+        <button type="button" id="hold">Pause</button>
+      </div>
     </header>
 
     <main>
-      <section class="stage" aria-label="Preview">
-        <div id="frame"><div id="scene"><div class="words"></div></div></div>
-        <p id="stats" role="status"></p>
+      <section id="add" class="grass">
+        <div class="wide two">
+          <div>
+            <h2>Add it to any page</h2>
+            <p>Paste this where you want the scene. Your own words and links stay on top and keep working.</p>
+            <p>It is one normal script, so it works in plain HTML and in every website builder that lets you add code.</p>
+            <p class="links">
+              <span>Step by step:</span>
+              <a href="https://github.com/dante-san/meadowjs/blob/main/docs/wordpress.md">WordPress</a>
+              <a href="https://github.com/dante-san/meadowjs/blob/main/docs/magento.md">Magento</a>
+              <a href="https://github.com/dante-san/meadowjs/blob/main/docs/drupal.md">Drupal</a>
+              <a href="https://github.com/dante-san/meadowjs/blob/main/docs/laravel.md">Laravel</a>
+              <a href="https://github.com/dante-san/meadowjs/blob/main/docs/react.md">React</a>
+            </p>
+          </div>
+          <div class="codes">
+            <div class="copyable">
+              <pre id="line">&lt;script src="https://dante-san.github.io/meadowjs/meadow.min.js" defer&gt;&lt;/script&gt;
+
+&lt;div data-meadow style="height: 300px"&gt;
+  Your words
+&lt;/div&gt;</pre>
+              <button type="button" data-copy="line">Copy</button>
+            </div>
+            <p>For a live site, keep your own copy: <a href="./meadow.min.js" download>download meadow.min.js</a></p>
+            <div class="copyable">
+              <pre id="npm">npm install github:dante-san/meadowjs three</pre>
+              <button type="button" data-copy="npm">Copy</button>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <form id="panel" autocomplete="off">
-        <fieldset data-word="preset"><legend>Scene</legend></fieldset>
-        <fieldset data-word="mood"><legend>Time of day</legend></fieldset>
-        <fieldset data-word="river"><legend>River</legend></fieldset>
-        <fieldset data-word="temple"><legend>Temple</legend></fieldset>
-        <fieldset data-word="trees"><legend>Trees</legend></fieldset>
-        <fieldset data-word="life"><legend>Animals and people</legend></fieldset>
-        <fieldset>
-          <legend>Wind</legend>
-          <input id="wind" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Wind" />
-        </fieldset>
-        <fieldset>
-          <legend>Boat along the river</legend>
-          <input id="progress" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Boat along the river" />
-        </fieldset>
-        <fieldset id="look"><legend>Shown as</legend></fieldset>
-        <fieldset id="width"><legend>Width</legend></fieldset>
-        <fieldset id="height"><legend>Height</legend></fieldset>
-        <fieldset class="code">
-          <legend>Your line</legend>
-          <pre id="js"></pre>
-          <button type="button" data-copy="js">Copy for JavaScript</button>
-          <pre id="html"></pre>
-          <button type="button" data-copy="html">Copy for HTML</button>
-          <button type="button" id="pause" aria-pressed="false">Pause</button>
-        </fieldset>
-      </form>
+      <section id="scenes" class="sky">
+        <div class="wide">
+          <h2>Four scenes, ready to use</h2>
+          <div class="cards" id="cards"></div>
+        </div>
+      </section>
+
+      <section id="try" class="paper">
+        <div class="wide">
+          <h2>Make it yours</h2>
+          <p>Pick what you like, then copy your line.</p>
+          <div class="stage">
+            <div id="frame"><div id="scene"><div class="words"></div></div></div>
+            <p id="stats"></p>
+          </div>
+
+          <form id="panel" autocomplete="off">
+            <fieldset data-word="preset"><legend>Scene</legend></fieldset>
+            <fieldset data-word="mood"><legend>Time of day</legend></fieldset>
+            <fieldset data-word="river"><legend>River</legend></fieldset>
+            <fieldset data-word="temple"><legend>Temple</legend></fieldset>
+            <fieldset data-word="trees"><legend>Trees</legend></fieldset>
+            <fieldset data-word="life"><legend>Animals and people</legend></fieldset>
+            <fieldset>
+              <legend>Wind</legend>
+              <input id="wind" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Wind" />
+            </fieldset>
+            <fieldset>
+              <legend>Boat along the river</legend>
+              <input id="progress" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Boat along the river" />
+            </fieldset>
+            <fieldset id="look"><legend>Shown as</legend></fieldset>
+            <fieldset id="width"><legend>Width</legend></fieldset>
+            <fieldset id="height"><legend>Height</legend></fieldset>
+          </form>
+          <div class="two">
+            <div class="copyable">
+              <pre id="html"></pre>
+              <button type="button" data-copy="html">Copy for HTML</button>
+            </div>
+            <div class="copyable">
+              <pre id="js"></pre>
+              <button type="button" data-copy="js">Copy for JavaScript</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="own" class="grass">
+        <div class="wide two">
+          <div>
+            <h2>Grow your own</h2>
+            <p>Add your own trees, animals, scenes and skies in a few lines. This pine wood is made by the code beside it.</p>
+            <div id="wood"></div>
+            <p class="links">
+              <a href="https://github.com/dante-san/meadowjs/blob/main/docs/add-ons.md">How to add your own things</a>
+              <a href="https://github.com/dante-san/meadowjs/blob/main/CONTRIBUTING.md">Help build MeadowJS</a>
+            </p>
+          </div>
+          <div class="copyable">
+            <pre id="pine"></pre>
+            <button type="button" data-copy="pine">Copy</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="guest" class="paper">
+        <div class="wide">
+          <h2>A good guest on your page</h2>
+          <dl>
+            <div><dt>Small</dt><dd>One file of about 160 KB with everything inside. If your site already uses three.js, only about 31 KB.</dd></div>
+            <div><dt>Light</dt><dd>It starts when it comes into view and stops when it is scrolled away. Slow computers get a lighter version.</dd></div>
+            <div><dt>Kind</dt><dd>People who ask for less motion get a still picture. Screen readers skip it. A pause button is one word away.</dd></div>
+            <div><dt>Safe</dt><dd>No tracking and nothing loaded from other places. If 3D is missing, a small drawn picture shows instead.</dd></div>
+          </dl>
+        </div>
+      </section>
     </main>
+
+    <footer class="grass">
+      <div class="wide">
+        <p><strong>MeadowJS</strong> is free to use, change and share, under the MIT licence.</p>
+        <p class="links"><a href="https://github.com/dante-san/meadowjs">See the code on GitHub</a><a href="https://github.com/dante-san/meadowjs/issues">Tell us about a problem</a></p>
+      </div>
+    </footer>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
