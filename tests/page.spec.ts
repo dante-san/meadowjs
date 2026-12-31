@@ -108,6 +108,142 @@ test("shows a drawn picture when the browser has no 3D", async ({ page }) => {
   expect(await page.locator("canvas").count()).toBe(0);
 });
 
+// is the 3D running in this box, or does the small drawn picture show?
+const drawnOnly = (page: import("@playwright/test").Page, box = "#box") =>
+  page.evaluate((q) => document.querySelector<HTMLCanvasElement>(`${q} > canvas`)!.style.background.includes("data:image"), box);
+
+test("a second call changes the scene that is there", async ({ page }) => {
+  await open(page);
+  const same = await page.evaluate(() => {
+    const { lib, scene } = window as any;
+    return lib.vrindavan("#box", { mood: "night" }) === scene;
+  });
+  expect(same).toBe(true);
+  expect(await page.locator("#box > canvas").count()).toBe(1);
+  await expect.poll(() => page.evaluate(() => document.querySelector("canvas")!.style.background)).toContain("rgb(20, 26, 60)");
+});
+
+test("lies still behind the whole page", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 500 });
+  await open(page);
+  const seen = await page.evaluate(async () => {
+    const { lib, scene } = window as any;
+    scene.destroy();
+    document.body.insertAdjacentHTML("beforeend", '<div style="height:9000px">long page</div>');
+    (window as any).scene = lib.vrindavan("body", { preset: "meadow", tune: { quality: "lite" } });
+    scrollTo(0, 5000);
+    await new Promise((r) => setTimeout(r, 300));
+    const canvas = document.querySelector("canvas")!;
+    const { top, height } = canvas.getBoundingClientRect();
+    return { top, height, drawn: canvas.height, body: document.body.style.position };
+  });
+  expect(seen).toEqual({ top: 0, height: 500, drawn: 500, body: "" });
+  await expect.poll(() => drawn(page), { timeout: 30_000 }).toBeGreaterThan(0);
+});
+
+test("starts the 3D only when the box comes near", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const { lib, scene } = window as any;
+    scene.destroy();
+    document.body.insertAdjacentHTML("beforeend", '<div style="height:4000px"></div><div id="far" style="height:136px"></div><div style="height:2000px"></div>');
+    lib.vrindavan("#far", { preset: "meadow", tune: { quality: "lite" } });
+  });
+  await page.waitForTimeout(300);
+  expect(await drawnOnly(page, "#far")).toBe(true);
+  await page.evaluate(() => document.querySelector("#far")!.scrollIntoView());
+  await expect.poll(() => drawnOnly(page, "#far"), { timeout: 30_000 }).toBe(false);
+});
+
+test("comes back after the browser takes the 3D away", async ({ page }) => {
+  const errors = await open(page);
+  await page.evaluate(() => document.querySelector("canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await expect.poll(() => drawnOnly(page), { intervals: [50] }).toBe(true);
+  await expect.poll(() => drawnOnly(page), { timeout: 30_000 }).toBe(false);
+  await expect.poll(() => drawn(page), { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(await page.locator("#box > canvas").count()).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("many scenes on one page never use up the browser's 3D", async ({ page }) => {
+  const errors = await open(page);
+  const count = () => page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>(".many > canvas")].filter((c) => !c.style.background.includes("data:image")).length);
+  await page.evaluate(() => {
+    const { lib, scene } = window as any;
+    scene.destroy();
+    for (let i = 0; i < 20; i++) {
+      document.body.insertAdjacentHTML("beforeend", '<div class="many" style="height:200px;width:300px"></div>');
+      lib.vrindavan(document.body.lastElementChild, { preset: "meadow", life: false, tune: { quality: "lite", still: 1 } });
+    }
+  });
+  expect(await page.locator(".many > canvas").count()).toBe(20);
+  await page.evaluate(() => scrollTo(0, 1500));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => scrollTo(0, 9000));
+  await expect.poll(() => page.evaluate(() => (document.body.lastElementChild!.firstElementChild as HTMLElement).style.background.includes("data:image")), { timeout: 30_000 }).toBe(false);
+  expect(await count()).toBeLessThanOrEqual(12);
+  expect(errors).toEqual([]);
+});
+
+test("follows a change to the less-motion setting, unless someone pressed play", async ({ page }) => {
+  await open(page);
+  await expect.poll(() => drawn(page), { timeout: 30_000 }).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => drawn(page), { timeout: 30_000 }).toBe(0);
+  await page.evaluate(() => (window as any).scene.play());
+  await expect.poll(() => drawn(page), { timeout: 30_000 }).toBeGreaterThan(0);
+});
+
+test("has a pause button when asked for one", async ({ page }) => {
+  await open(page, { button: true });
+  await page.getByRole("button", { name: "Pause the moving picture" }).click();
+  await expect.poll(() => drawn(page), { timeout: 30_000 }).toBe(0);
+  await page.getByRole("button", { name: "Play the moving picture" }).click();
+  await expect.poll(() => drawn(page), { timeout: 30_000 }).toBeGreaterThan(0);
+  await page.evaluate(() => (window as any).scene.set({ button: { pause: "Ruko", play: "Chalo" } }));
+  await expect(page.getByRole("button", { name: "Ruko" })).toBeVisible();
+  await page.evaluate(() => (window as any).scene.destroy());
+  expect(await page.locator("#box > *").count()).toBe(0);
+});
+
+test.describe("on a slow computer", () => {
+  test.use({ deviceScaleFactor: 2 });
+  test("turns light, stays light after a change, and in the end stands still", async ({ page }) => {
+    // a made-up clock where every picture takes `gap` milliseconds
+    await page.addInitScript(() => {
+      let now = 0;
+      (window as any).gap = 40;
+      performance.now = () => now;
+      window.requestAnimationFrame = (cb) => setTimeout(() => cb((now += (window as any).gap)), 0) as unknown as number;
+      window.cancelAnimationFrame = (id) => clearTimeout(id);
+      Object.defineProperty(navigator, "hardwareConcurrency", { value: 12 });
+      Object.defineProperty(navigator, "deviceMemory", { value: 8 });
+      addEventListener("vrindavan:slow", () => ((window as any).slow = true));
+    });
+    await open(page, { preset: "meadow", life: false, tune: { quality: "auto" } });
+    const wide = () => page.evaluate(() => document.querySelector("canvas")!.width);
+    expect(await wide()).toBe(900); // sharp
+    await expect.poll(wide, { timeout: 60_000 }).toBe(600); // light
+    await page.evaluate(() => (window as any).scene.set({ trees: "few" }));
+    expect(await wide()).toBe(600);
+    expect(await page.evaluate(() => (window as any).slow)).toBeUndefined();
+    await page.evaluate(() => ((window as any).gap = 90));
+    await expect.poll(() => page.evaluate(() => (window as any).slow), { timeout: 60_000 }).toBe(true);
+    await expect.poll(() => drawn(page), { timeout: 30_000 }).toBe(0);
+  });
+});
+
+test("survives its box being rewritten, and a wrong place for the boat", async ({ page }) => {
+  const errors = await open(page, { preset: "riverside" });
+  await page.evaluate(() => {
+    document.getElementById("box")!.innerHTML = "<p>new words</p>";
+    (window as any).scene.progress(NaN);
+    (window as any).scene.progress(0.5);
+  });
+  await expect(page.locator("#box > canvas")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
 test("the tag works, with words inside and changing words", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

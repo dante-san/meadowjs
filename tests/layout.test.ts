@@ -65,6 +65,21 @@ it("gives the same scene for the same seed", () => {
   expect(spots(3)).not.toEqual(spots(4));
 });
 
+it("gives back all its memory, the shadow too", () => {
+  const s = built({}, [1440, 136]);
+  let freed = 0;
+  let shadows = 0;
+  s.scene.traverse((t) => {
+    const { shadow } = t as { shadow?: { dispose: () => void } };
+    if (!shadow) return;
+    shadows++;
+    shadow.dispose = () => void freed++;
+  });
+  s.dispose();
+  expect(shadows).toBe(1);
+  expect(freed).toBe(1);
+});
+
 it("does not build what is switched off", () => {
   const size = (o: Options) => {
     let n = 0;
@@ -100,6 +115,37 @@ describe("words", () => {
     expect(checked({ mood: "noon", rivers: true, wind: 0.2 } as unknown as Options)).toEqual({ wind: 0.2 });
     expect(warn).toHaveBeenCalledTimes(2);
     expect(warn.mock.calls[0][0]).toContain("dawn, day, dusk, night");
+    warn.mockRestore();
+  });
+  it("explains wrong fine details, and never breaks the page over them", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const wrong: [unknown, string][] = [
+      [{ cow: 4 }, 'no fine detail "cow"'],
+      [{ kinds: ["oak"] }, "kadamba, palm"],
+      [{ kinds: [] }, "kadamba, palm"],
+      [{ colors: { sun: "#fff" } }, "sky: ["],
+      [{ colors: { sky: ["red", "blue"], sun: "#fff" } }, "sky: ["],
+      [{ cows: "many" }, "a number"],
+      [{ constructor: 1 }, 'no fine detail "constructor"'],
+      ["cows", "written like"],
+      [[1], "written like"],
+    ];
+    for (const [tune, says] of wrong) {
+      warn.mockClear();
+      const words = checked({ tune } as Options);
+      expect(warn, JSON.stringify(tune)).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain(says);
+      expect(words.tune ?? {}).toEqual({});
+      expect(() => built(words, [1440, 136]).step(0.1)).not.toThrow();
+    }
+    expect(checked({ wind: "strong" } as unknown as Options)).toEqual({});
+    warn.mockRestore();
+  });
+  it("lets right fine details through without a word", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const o: Options = { button: true, tune: { cows: 1, kinds: ["palm"], colors: { sky: ["#111", "#222", "#333"], sun: "#fff", night: true }, still: 3, boat: false, quality: "lite", seed: 3 } };
+    expect(checked(o)).toEqual(o);
+    expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
   it("keeps numbers within reason", () => {

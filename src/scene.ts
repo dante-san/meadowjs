@@ -129,6 +129,7 @@ export function createScene(settings: Settings, lite: boolean) {
     dispose: () =>
       w.scene.traverse((o) => {
         const { geometry, material } = o as { geometry?: BufferGeometry; material?: Material | Material[] };
+        (o as { dispose?: () => void }).dispose?.(); // the light's shadow, and shapes drawn many times
         geometry?.dispose();
         (Array.isArray(material) ? material : material ? [material] : []).forEach((m) => {
           (m as { map?: Texture }).map?.dispose();

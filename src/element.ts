@@ -1,18 +1,18 @@
 import type { Options, Tune } from "./options";
 import { type VrindavanScene, vrindavan } from "./vrindavan";
 
-const WORDS = ["preset", "mood", "river", "temple", "trees", "life", "wind", "tune"] as const;
+const WORDS = ["preset", "mood", "river", "temple", "trees", "life", "wind", "button", "tune"] as const;
 
 // HTML says everything in text: river (or river="true"), river="false", wind="0.8", tune='{"cows":4}'
 const read = (word: string, text: string): unknown => {
   if (text === "" || text === "true") return true;
   if (text === "false") return false;
   if (word === "wind") return Number(text);
-  if (word === "tune") {
+  if (word === "tune" || word === "button") {
     try {
       return JSON.parse(text) as Tune;
     } catch {
-      console.warn(`vrindavan: tune must be written like {"cows":4}, not ${text}`);
+      console.warn(`vrindavan: ${word} must be written like ${word === "tune" ? '{"cows":4}' : '{"pause":"Pause","play":"Play"}'}, not ${text}`);
       return undefined;
     }
   }
@@ -41,8 +41,8 @@ export class VrindavanElement extends Base {
   }
   attributeChangedCallback(word: string, old: string | null, now: string | null) {
     if (!this.scene || old === now) return;
-    // a word taken away goes back to the preset's: that needs a fresh start
-    if (now === null) {
+    // a word taken away goes back to the preset's, and new fine details replace the old ones: a fresh start
+    if (now === null || word === "tune") {
       this.disconnectedCallback();
       this.connectedCallback();
     } else this.scene.set({ [word]: read(word, now) });

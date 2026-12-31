@@ -7,7 +7,7 @@ import { type LivingScene, createScene } from "./scene";
 /** A running scene. */
 export interface VrindavanScene {
   /** Change any of the words, e.g. `set({ mood: "night" })`. The rest stays as it is. */
-  set(options: Options): void;
+  set(options: Preset | Options): void;
   /** Row the boat to a place along the river, 0 to 1: reading progress, scroll, anything. */
   progress(p: number): void;
   pause(): void;
@@ -18,6 +18,11 @@ export interface VrindavanScene {
 
 const FADE = 1.2; // seconds for one mood to turn into another
 const LEAST_HEIGHT = 140; // an empty box gets this height, so the scene can be seen
+const NEAR = 300; // the 3D starts when the box is this many pixels from being seen
+const MOST_AWAKE = 12; // browsers allow about 16 3D canvases at once; the page may have its own
+
+const scenes = new WeakMap<HTMLElement, VrindavanScene>();
+const awake = new Set<{ seen: () => boolean; sleep: () => void }>();
 
 // Phones and older computers get the lighter version of the scene
 const weakDevice = () => {
@@ -31,107 +36,152 @@ const weakDevice = () => {
  * vrindavan("#header")                     // everything, good defaults
  * vrindavan("#header", "meadow")           // a ready-made scene
  * vrindavan("#header", { mood: "night" })  // a few plain words
+ * vrindavan("body")                        // behind the whole page
+ *
+ * Calling it again on the same box changes the scene that is already there.
  */
 export function vrindavan(target: string | HTMLElement, options: Preset | Options = {}): VrindavanScene {
   const host = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
   if (!host) throw new Error(`vrindavan: nothing on the page matches "${target}".`);
+  const already = scenes.get(host);
+  if (already) {
+    already.set(options);
+    return already;
+  }
+  const scene = start(host, wordsOf(options));
+  scenes.set(host, scene);
+  return scene;
+}
 
-  let words = checked(typeof options === "string" ? { preset: options } : options);
+const wordsOf = (options: Preset | Options) => checked(typeof options === "string" ? { preset: options } : options);
+
+function start(host: HTMLElement, words: Options): VrindavanScene {
   let settings = resolve(words);
+  const wholePage = host === document.body || host === document.documentElement;
 
   // The canvas lies behind the box's own content and never takes clicks. Anything changed on the
   // box is put back by destroy().
   const before = { position: host.style.position, isolation: host.style.isolation, minHeight: host.style.minHeight };
-  if (getComputedStyle(host).position === "static") host.style.position = "relative";
+  if (!wholePage && getComputedStyle(host).position === "static") host.style.position = "relative";
   host.style.isolation = "isolate";
-  if (!host.clientHeight) host.style.minHeight = `${LEAST_HEIGHT}px`;
-  const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block";
-  host.prepend(canvas);
-  const putBack = () => {
-    canvas.remove();
-    Object.assign(host.style, before);
-  };
+  let canvas = document.createElement("canvas");
 
   let shown: Palette = palette(settings.mood); // the colours now, on their way to `wanted`
   let wanted = shown;
   let fadeFrom = shown;
   let fade = 1;
 
-  let renderer: WebGLRenderer;
-  try {
-    renderer = new WebGLRenderer({ canvas, alpha: true, antialias: !light(), powerPreference: "low-power" });
-  } catch {
-    // no 3D here: a small drawn picture instead, with the same controls
-    const draw = () => (canvas.style.background = drawnScene(palette(settings.mood), Boolean(settings.river)));
-    draw();
-    return {
-      set: (more) => {
-        words = merge(words, checked(more));
-        settings = resolve(words);
-        draw();
-      },
-      progress: () => {},
-      pause: () => {},
-      play: () => {},
-      destroy: putBack,
-    };
-  }
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
-  renderer.outputColorSpace = SRGBColorSpace;
-
-  function light() {
-    const quality = words.tune?.quality ?? "auto";
-    return quality === "auto" ? weakDevice() : quality === "lite";
-  }
-  let lite = light();
-  let living: LivingScene;
+  let live: { renderer: WebGLRenderer; scene: LivingScene } | null = null; // null: only the drawn picture
+  let gone = false;
   let place: number | null = null; // what progress() last said
-  let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let asked: boolean | null = null; // play() or pause(), once someone has said so
+  let slow = false; // this device could not keep up with the full scene
+  let tooSlow = false; // ... nor with the light one
+  let lite = false;
+  let near = false;
   let onScreen = true;
   let width = 0;
   let height = 0;
   let frameId = 0;
   let last = 0;
+  let losses = 0;
+  let retry: ReturnType<typeof setTimeout> | undefined;
   const lookWanted = { x: 0, y: 0 };
   const lookNow = { x: 0, y: 0 };
+  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
+  const light = () => {
+    const quality = words.tune?.quality ?? "auto";
+    return quality === "auto" ? slow || weakDevice() : quality === "lite";
+  };
   const stillAt = () => {
     const still = words.tune?.still;
     return still === undefined || still === false ? null : still === true ? 4 : Math.min(60, Math.max(0, still));
   };
-  const draw = () => width && renderer.render(living.scene, living.camera);
+  const playing = () => asked ?? (!lessMotion.matches && !tooSlow);
+  const moving = () => playing() && stillAt() === null;
+
+  const draw = () => live && width && live.renderer.render(live.scene.scene, live.scene.camera);
   const paint = () => {
-    living.mood(shown);
-    canvas.style.background = settings.sky ? skyCss(shown) : "";
+    live?.scene.mood(shown);
+    if (live) canvas.style.background = settings.sky ? skyCss(shown) : "";
+    else canvas.style.background = drawnScene(shown, Boolean(settings.river), settings.sky);
   };
   const fit = () => {
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, lite ? 1 : 1.5));
-    renderer.setSize(width, height, false);
-    living.layout(width, height);
+    if (!live) return;
+    live.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, lite ? 1 : 1.5));
+    live.renderer.setSize(width, height, false);
+    live.scene.layout(width, height);
   };
   // a picture that doesn't move: run ahead a few seconds first, so everything is in its place
   const settle = () => {
-    if (running() || !width) return;
-    for (let left = (stillAt() ?? 4) - living.time(); left > 0; left -= 1 / 30) living.step(Math.min(1 / 30, left));
+    if (!live || moving() || !width) return;
+    for (let left = (stillAt() ?? 4) - live.scene.time(); left > 0; left -= 1 / 30) live.scene.step(Math.min(1 / 30, left));
     draw();
   };
-  const build = () => {
-    living?.dispose();
-    living = createScene(settings, lite);
-    if (place !== null) living.progress(place);
+  const build = (renderer: WebGLRenderer) => {
+    live?.scene.dispose();
+    live = { renderer, scene: createScene(settings, lite) };
+    if (place !== null) live.scene.progress(place);
     paint();
     if (width) fit();
     settle();
   };
 
+  // --- 3D on and off --------------------------------------------------------------------------------
+  // The 3D starts when the box comes near the screen. Until then, and whenever there is no 3D (an old
+  // browser, or the browser took it back), a small drawn picture shows.
+  const wake = () => {
+    if (gone || live) return;
+    if (awake.size >= MOST_AWAKE) {
+      const unseen = [...awake].find((s) => !s.seen());
+      if (!unseen) return;
+      unseen.sleep();
+    }
+    lite = light();
+    const antialias = !lite;
+    const context = canvas.getContext("webgl2", { alpha: true, antialias, powerPreference: "low-power" });
+    if (!context) return;
+    let renderer: WebGLRenderer;
+    try {
+      renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias, powerPreference: "low-power" });
+    } catch {
+      return;
+    }
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
+    renderer.outputColorSpace = SRGBColorSpace;
+    canvas.addEventListener("webglcontextlost", onLost);
+    awake.add(self);
+    check.from = performance.now() + 5000;
+    build(renderer);
+    if (moving()) draw();
+    update();
+  };
+  const sleep = () => {
+    if (!live) return;
+    const { renderer, scene } = live;
+    live = null;
+    awake.delete(self);
+    update();
+    canvas.removeEventListener("webglcontextlost", onLost);
+    scene.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    // a canvas that has lost its 3D can't get it back, so a new one takes its place
+    if (!gone) place3D(document.createElement("canvas"));
+  };
+  const onLost = () => {
+    sleep();
+    if (losses++ < 3) retry = setTimeout(() => near && wake(), 1000);
+  };
+  const self = { seen: () => onScreen, sleep };
+
   // --- Moving ----------------------------------------------------------------------------------------
   // 60 frames a second, or 30 in lite mode. A speed check after loading has settled steps down to
   // lite mode only if the device is clearly too slow, and to a still picture only if even that is.
   // It uses the middle (median) frame time, so one busy moment is not mistaken for a slow device.
-  const check = { gaps: [] as number[], from: performance.now() + 5000, slow: 0 };
+  const check = { gaps: [] as number[], from: 0, slow: 0 };
   const watch = (now: number, gap: number) => {
     if (now < check.from || gap > 250 || words.tune?.quality === "full") return; // skip loading time and tab switches
     check.gaps.push(gap);
@@ -145,39 +195,40 @@ export function vrindavan(target: string | HTMLElement, options: Preset | Option
     if (++check.slow < 2) return; // must be slow twice in a row
     check.slow = 0;
     if (!lite) {
-      lite = true;
-      renderer.setPixelRatio(1);
-      renderer.setSize(width, height, false);
-      living.lighter();
+      lite = slow = true;
+      live?.scene.lighter();
+      fit();
       check.from = now + 1000;
     } else {
-      pause();
+      check.from = Infinity;
+      tooSlow = true;
+      asked = null;
+      update();
       host.dispatchEvent(new CustomEvent("vrindavan:slow", { bubbles: true }));
     }
   };
   const frame = (now: number) => {
     frameId = requestAnimationFrame(frame);
     const gap = now - last;
-    if (gap < 1000 / (lite ? 30 : 60) - 2) return;
+    if (!live || gap < 1000 / (lite ? 30 : 60) - 2) return;
     last = now;
-    watch(now, gap);
     const dt = Math.min(0.1, Math.max(0, gap / 1000));
     const ease = 1 - Math.pow(0.97, dt * 60); // same feel at any frame rate
     lookNow.x += (lookWanted.x - lookNow.x) * ease;
     lookNow.y += (lookWanted.y - lookNow.y) * ease;
-    living.look(lookNow.x, lookNow.y);
+    live.scene.look(lookNow.x, lookNow.y);
     if (fade < 1) {
       fade = Math.min(1, fade + gap / 1000 / FADE);
       shown = mix(fadeFrom, wanted, fade);
       paint();
     }
-    living.step(dt);
+    live.scene.step(dt);
     draw();
+    watch(now, gap);
   };
-  const running = () => playing && stillAt() === null;
   // moves only while someone can see it: not off screen, in a hidden tab or paused
   const update = () => {
-    const go = running() && onScreen && !document.hidden;
+    const go = Boolean(live) && !gone && moving() && onScreen && !document.hidden;
     if (go && !frameId) {
       last = performance.now();
       frameId = requestAnimationFrame(frame);
@@ -185,28 +236,79 @@ export function vrindavan(target: string | HTMLElement, options: Preset | Option
       cancelAnimationFrame(frameId);
       frameId = 0;
     }
+    showButton();
   };
-  const pause = () => {
-    playing = false;
+
+  // --- The pause button, when asked for ---------------------------------------------------------------
+  let button: HTMLButtonElement | null = null;
+  const showButton = () => {
+    const wants = !gone && words.button && live && stillAt() === null;
+    if (!wants) {
+      button?.remove();
+      button = null;
+      return;
+    }
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.style.cssText =
+        `position:${wholePage ? "fixed" : "absolute"};right:8px;bottom:8px;z-index:1;width:36px;height:36px;padding:0;border:0;border-radius:50%;` +
+        "display:grid;place-items:center;background:#0009;color:#fff;cursor:pointer";
+      button.addEventListener("click", () => say(!playing()));
+      host.append(button);
+    }
+    const label = (typeof words.button === "object" ? words.button : { pause: "Pause the moving picture", play: "Play the moving picture" })[playing() ? "pause" : "play"];
+    if (button.title === label) return;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="${playing() ? "M3 2h4v12H3zM9 2h4v12H9z" : "M4 2l10 6-10 6z"}"/></svg>`;
+  };
+  const say = (go: boolean) => {
+    if (gone) return;
+    asked = go;
     update();
   };
 
   // --- Following the page -----------------------------------------------------------------------------
   const measure = () => {
-    const w = host.clientWidth;
-    const h = host.clientHeight;
+    if (gone) return;
+    // some page tools rewrite a box's content and take the canvas out with it: put it back
+    if (!canvas.isConnected && host.isConnected) host.prepend(canvas);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (w && !h && !wholePage) host.style.minHeight = `${LEAST_HEIGHT}px`; // this calls measure() again
     if (!w || !h || (w === width && h === height)) return;
     width = w;
     height = h;
     fit();
-    if (running()) draw();
+    if (moving()) draw();
     else settle();
   };
   const sizes = new ResizeObserver(measure);
+  const place3D = (next: HTMLCanvasElement) => {
+    sizes.unobserve(canvas);
+    canvas.remove();
+    canvas = next;
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.style.cssText = `position:${wholePage ? "fixed" : "absolute"};inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;border-radius:inherit`;
+    if (wholePage) canvas.style.height = "100lvh"; // stays put when a phone's address bar slides away
+    host.prepend(canvas);
+    paint();
+    sizes.observe(canvas);
+  };
   const views = new IntersectionObserver((seen) => {
     onScreen = seen[seen.length - 1].isIntersecting;
     update();
   });
+  const nearby = new IntersectionObserver(
+    (seen) => {
+      near = seen[seen.length - 1].isIntersecting;
+      if (!near) return;
+      losses = 0;
+      wake();
+    },
+    { rootMargin: `${NEAR}px` },
+  );
   // the sun leans a little towards the mouse (anywhere on the page) or a finger on the box
   const onMove = (e: PointerEvent) => {
     if (e.pointerType !== "mouse" && !host.contains(e.target as Node)) return;
@@ -214,22 +316,26 @@ export function vrindavan(target: string | HTMLElement, options: Preset | Option
     lookWanted.y = Math.min(0.5, Math.max(-0.5, 0.5 - e.clientY / innerHeight));
   };
 
-  build();
+  place3D(canvas);
+  if (!canvas.clientHeight && canvas.clientWidth && !wholePage) host.style.minHeight = `${LEAST_HEIGHT}px`;
   measure();
-  sizes.observe(host);
+  const box = canvas.getBoundingClientRect();
+  near = Boolean(width) && box.top < innerHeight + NEAR && box.bottom > -NEAR;
+  if (near) wake();
   views.observe(host);
+  nearby.observe(host);
   addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("visibilitychange", update);
-  update();
+  lessMotion.addEventListener("change", update);
 
   return {
-    set: (more) => {
-      more = checked(more);
+    set: (options) => {
+      if (gone) return;
       const old = words;
-      words = merge(words, more);
+      words = merge(words, wordsOf(options));
       settings = resolve(words);
       const colours = palette(settings.mood);
-      if (skyCss(colours) !== skyCss(wanted)) {
+      if (skyCss(colours) !== skyCss(wanted) || colours.night !== wanted.night || !colours.sun.equals(wanted.sun)) {
         wanted = colours;
         fadeFrom = shown;
         fade = 0;
@@ -238,55 +344,59 @@ export function vrindavan(target: string | HTMLElement, options: Preset | Option
         shown = wanted;
         fade = 1;
       }
-      if (onlyColours(old, words)) {
-        living.wind(settings.wind);
+      if (live && !onlyColours(old, words)) {
+        lite = light();
+        build(live.renderer);
+        if (moving()) draw();
+      } else {
+        live?.scene.wind(settings.wind);
         if (!frameId) {
           paint();
           draw();
-        }
-      } else {
-        lite = light();
-        build();
-        if (running()) draw();
+        } else if (fade === 1) paint();
       }
       update();
     },
     progress: (p) => {
+      if (gone || !Number.isFinite(p)) return;
       place = p;
-      living.progress(p);
-      if (!frameId) {
-        living.step(0);
+      live?.scene.progress(p);
+      if (live && !frameId) {
+        live.scene.step(0);
         draw();
       }
     },
-    pause,
-    play: () => {
-      playing = true;
-      update();
-    },
+    pause: () => say(false),
+    play: () => say(true),
     destroy: () => {
-      cancelAnimationFrame(frameId);
+      if (gone) return;
+      gone = true;
+      scenes.delete(host);
+      clearTimeout(retry);
+      sleep();
+      update();
       sizes.disconnect();
       views.disconnect();
+      nearby.disconnect();
       removeEventListener("pointermove", onMove);
       document.removeEventListener("visibilitychange", update);
-      living.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss(); // browsers allow only a few 3D canvases at once
-      putBack();
+      lessMotion.removeEventListener("change", update);
+      canvas.remove();
+      Object.assign(host.style, before);
     },
   };
 }
 
-// new words over the old ones; a new preset starts afresh but keeps the mood, wind and fine details
+// new words over the old ones; a new preset starts afresh but keeps the mood, wind,
+// button and fine details
 function merge(old: Options, more: Options): Options {
-  const kept = more.preset && more.preset !== old.preset ? { mood: old.mood, wind: old.wind, tune: old.tune } : old;
+  const kept = more.preset && more.preset !== old.preset ? { mood: old.mood, wind: old.wind, button: old.button, tune: old.tune } : old;
   return { ...kept, ...more, tune: more.tune ? { ...kept.tune, ...more.tune } : kept.tune };
 }
 
-// is the mood, wind or sky all that changed? Then the scene needn't be built again
+// is the mood, wind, sky or button all that changed? Then the scene needn't be built again
 function onlyColours(a: Options, b: Options): boolean {
-  const rest = ({ mood: _m, wind: _w, tune, ...words }: Options) => {
+  const rest = ({ mood: _m, wind: _w, button: _b, tune, ...words }: Options) => {
     const { colors: _c, sky: _s, ...fine } = tune ?? {};
     return JSON.stringify([Object.entries(words).sort(), Object.entries(fine).sort()]);
   };

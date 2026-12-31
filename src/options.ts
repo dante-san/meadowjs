@@ -20,6 +20,8 @@ export interface Options {
   life?: false | "calm" | "lively";
   /** 0 (still) to 1 (strong). Default 0.5. */
   wind?: number;
+  /** A small pause button in the corner, for pages without their own. Give the words in your language if you like. */
+  button?: boolean | { pause: string; play: string };
   /** Fine details. Most sites never need this. */
   tune?: Tune;
 }
@@ -116,7 +118,44 @@ const ALLOWED: Record<string, unknown[]> = {
   trees: [false, "few", "some", "many"],
   life: [false, "calm", "lively"],
 };
-const WORDS = [...Object.keys(ALLOWED), "wind", "tune"];
+const WORDS = [...Object.keys(ALLOWED), "wind", "button", "tune"];
+
+const isNumber = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const isYesNo = (v: unknown) => typeof v === "boolean";
+const isText = (v: unknown) => typeof v === "string";
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const KINDS: TreeKind[] = ["kadamba", "palm", "banana", "mango", "ashoka", "bush"];
+
+// what each fine detail may be: a test, and how to say it
+const NUMBER = [isNumber, "a number"] as const;
+const YES_NO = [isYesNo, "true or false"] as const;
+const FINE: Record<string, readonly [(v: unknown) => boolean, string]> = {
+  ...Object.fromEntries(["cows", "deer", "peacocks", "egrets", "ducks", "butterflies", "birds", "singers", "diyas", "lotus", "trees", "riverWidth", "templeAt", "templeSize", "seed"].map((k) => [k, NUMBER])),
+  boat: YES_NO,
+  mountains: YES_NO,
+  sky: YES_NO,
+  kinds: [(v) => Array.isArray(v) && v.length > 0 && v.every((k) => KINDS.includes(k)), `a list with any of ${KINDS.join(", ")}`],
+  colors: [(v) => isObject(v) && Array.isArray(v.sky) && v.sky.length === 3 && v.sky.every(isText) && isText(v.sun), 'like { sky: ["#a9d8f5", "#cdeaf6", "#f2f7e8"], sun: "#fff3b8" }'],
+  quality: [(v) => v === "auto" || v === "lite" || v === "full", "auto, lite or full"],
+  still: [(v) => isYesNo(v) || isNumber(v), "true, false or a number of seconds"],
+};
+
+const say = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
+
+function checkedTune(tune: unknown): Tune | undefined {
+  if (!isObject(tune)) {
+    console.warn(`vrindavan: "tune" must be written like { cows: 4 }, not ${say(tune)}.`);
+    return undefined;
+  }
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(tune)) {
+    if (value === undefined || value === null) continue;
+    if (!Object.hasOwn(FINE, key)) console.warn(`vrindavan: there is no fine detail "${key}". You can use: ${Object.keys(FINE).join(", ")}.`);
+    else if (!FINE[key][0](value)) console.warn(`vrindavan: "${key}" must be ${FINE[key][1]}, not ${say(value)}.`);
+    else out[key] = value;
+  }
+  return out as Tune;
+}
 
 /** Drops words or values that don't exist, and says so in the console. */
 export function checked(options: Options): Options {
@@ -124,9 +163,13 @@ export function checked(options: Options): Options {
   for (const [key, value] of Object.entries(options)) {
     if (value === undefined || value === null) continue;
     if (!WORDS.includes(key)) console.warn(`vrindavan: there is no setting "${key}". You can use: ${WORDS.join(", ")}.`);
+    else if (key === "tune") out.tune = checkedTune(value);
+    else if (key === "wind" && !isNumber(value)) console.warn(`vrindavan: "wind" must be a number from 0 to 1, not ${say(value)}.`);
+    else if (key === "button" && !isYesNo(value) && !(isObject(value) && isText(value.pause) && isText(value.play))) console.warn(`vrindavan: "button" must be true, false or { pause: "…", play: "…" }.`);
     else if (ALLOWED[key] && !ALLOWED[key].includes(value)) console.warn(`vrindavan: "${key}" can't be "${value}". You can use: ${ALLOWED[key].join(", ")}.`);
     else out[key] = value;
   }
+  if (out.tune === undefined) delete out.tune;
   return out as Options;
 }
 
