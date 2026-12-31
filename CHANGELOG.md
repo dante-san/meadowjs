@@ -1,5 +1,10 @@
 # Changes
 
+## Not released yet
+
+- The pause button stays round on sites that give all buttons a smallest size.
+- The guides are pages on the website.
+
 ## 0.2.0
 
 - New name: MeadowJS. The usual scene is now a plain meadow; the temple scene is `vrindavan`.

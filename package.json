@@ -80,6 +80,7 @@
     "@types/three": "0.187.0",
     "eslint": "9.39.5",
     "globals": "17.15.0",
+    "marked": "18.4.5",
     "requirejs": "2.3.7",
     "three": "0.187.0",
     "three-oldest": "npm:three@0.160.0",

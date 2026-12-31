@@ -55,7 +55,7 @@ input[type="range"] { width: 100%; accent-color: var(--pick); min-height: 44px; 
 
 /* code */
 .copyable { position: relative; background: var(--code); border-radius: 16px; padding: 1.1rem 1.2rem; display: grid; gap: 0.9rem; justify-items: start; align-content: start; }
-pre { margin: 0; width: 100%; overflow-x: auto; color: #f3f7e6; font: 0.86rem/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; }
+pre { margin: 0; width: 100%; overflow-x: auto; color: #f3f7e6; tab-size: 2; font: 0.86rem/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; }
 pre:not(#pine) { white-space: pre-wrap; overflow-wrap: anywhere; }
 .copyable button { background: #ffffff1f; border-color: #ffffff3d; color: #fff; }
 .copyable button:hover { background: #ffffff33; }
@@ -89,6 +89,24 @@ dd { margin: 0.4rem 0 0; }
 footer { padding-block: 2.5rem; }
 footer p { margin: 0; }
 
+/* the guide pages */
+.guide > header { min-height: clamp(260px, 42vh, 400px); }
+.guide h1 { padding-inline: max(5vw, 16px); font-size: clamp(2rem, 4.6vw, 3.4rem); text-align: center; text-shadow: 0 0 18px var(--glow), 0 0 4px var(--glow); }
+.guide main { padding: clamp(1.5rem, 4vw, 3.5rem) max(5vw, 16px) clamp(3rem, 6vw, 5rem); }
+.guide main > div { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 5vw, 4.5rem); align-items: start; max-width: 1080px; }
+.guides { padding: 0; flex-direction: column; align-items: stretch; gap: 0.2rem; position: sticky; top: 1rem; }
+.guides a { padding: 0.3rem 0.9rem; border-radius: 12px; }
+.guides a[aria-current] { background: var(--pick); color: var(--on-pick); }
+article h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 2.6rem 0 0.8rem; }
+article > :first-child { margin-top: 0; }
+article .copyable { margin-block: 0.4rem 1.4rem; }
+article li { margin-bottom: 0.4rem; }
+article :not(pre) > code { font: 0.9em ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--sky); padding: 0.1em 0.35em; border-radius: 5px; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .guide main > div { grid-template-columns: minmax(0, 1fr); }
+  .guides { position: static; flex-direction: row; }
+}
+
 /* how the scene sits inside real pages */
 .words { height: 100%; }
 [data-look="header"] .words { display: flex; align-items: center; justify-content: space-between; padding: 0 1.5rem; font-weight: 700; color: #4a1a0c; text-shadow: 0 1px 6px #fff8; }
@@ -100,7 +118,7 @@ footer p { margin: 0; }
 .dark { background: #14151c; padding: 2rem; border-radius: 20px; }
 
 @media (max-width: 560px) {
-  nav a:nth-child(3) { display: none; }
+  #hero nav a:nth-child(3) { display: none; }
   nav { gap: 0 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { GUIDES } from "../playground/guides";
 
 // How the scene behaves as a guest on someone's page
 const open = async (page: import("@playwright/test").Page, o: object = {}) => {
@@ -260,6 +261,25 @@ test("the tag works, with words inside and changing words", async ({ page }) => 
   await page.evaluate(() => document.querySelector("meadow-scene")!.remove());
   expect(errors).toEqual([]);
 });
+
+for (const name of Object.keys(GUIDES)) {
+  test(`the guide page for ${name} works`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.text().startsWith("meadow:") && errors.push(m.text()));
+    await page.goto(`/guides/${name}.html`);
+    await expect(page.locator("header > canvas")).toHaveCount(1);
+    await expect(page.locator(".guides [aria-current]")).toHaveText(GUIDES[name as keyof typeof GUIDES]);
+    expect(await page.locator("article pre").count()).toBeGreaterThan(0);
+    // round, though this site gives every button a smallest height
+    expect(await page.locator("header > button").boundingBox()).toMatchObject({ width: 36, height: 36 });
+    // links to other files must have become links to pages or to GitHub
+    expect(await page.locator('a[href$=".md"]:not([href^="https://"])').count()).toBe(0);
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("the web page and its try-it panel work", async ({ page }) => {
   const errors: string[] = [];

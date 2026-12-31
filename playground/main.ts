@@ -1,6 +1,7 @@
 import meadow from "../src/global";
 import type { MeadowScene, Options } from "../src/index";
 import { scenes } from "../src/registry";
+import { copyButtons, now } from "./page";
 import pine from "./pine.js?raw";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -107,14 +108,7 @@ $<HTMLInputElement>("#wind").addEventListener("input", (e) => {
   sayIt();
 });
 $<HTMLInputElement>("#progress").addEventListener("input", (e) => scene.progress(Number((e.target as HTMLInputElement).value)));
-document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
-  b.addEventListener("click", async () => {
-    await navigator.clipboard.writeText($(`#${b.dataset.copy}`).textContent!);
-    const was = b.textContent;
-    b.textContent = "Copied";
-    setTimeout(() => (b.textContent = was), 1500);
-  }),
-);
+copyButtons();
 
 // page speed, measured over each second
 let frames = 0;
@@ -149,8 +143,7 @@ $("#pine").textContent = pine.trim();
 new Function("meadow", pine)(meadow);
 
 // the page starts at the visitor's own time of day
-const hour = new Date().getHours();
-let mood = hour < 5 || hour >= 20 ? "night" : hour < 9 ? "dawn" : hour < 17 ? "day" : "dusk";
+let mood = now;
 document.querySelectorAll<HTMLElement>("[data-meadow]").forEach((el) => (el.dataset.mood = mood));
 const everywhere = () => [...document.querySelectorAll<HTMLElement>("[data-meadow], #wood")].map((el) => meadow(el, { mood }));
 const light = () => {

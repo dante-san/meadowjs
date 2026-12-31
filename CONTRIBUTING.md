@@ -34,6 +34,7 @@ Before you send it:
 - `src/things/`: the other shapes: the boat, the temple, people
 - `src/global.ts`: the one-file version for a normal script tag
 - `playground/`: the web page
+- `docs/`: the guides. The web page shows them too: a new one is a file here and a line in `playground/guides.ts`
 
 ## A few rules
 
