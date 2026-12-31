@@ -1,5 +1,16 @@
 # Changes
 
+## 0.2.0
+
+- New name: MeadowJS. The usual scene is now a plain meadow; the temple scene is `vrindavan`.
+- One normal script tag starts every `<div data-meadow>` in the page.
+- Add your own trees, animals, parts, scenes and skies.
+- Behind the whole page with `meadow("body")`.
+- A small pause button with `button: true`.
+- About a quarter of the drawing work.
+- The 3D starts only when the box comes near the screen, comes back if the browser takes it away, and many scenes on one page share the browser's limit.
+- Wrong fine details are explained and left out, and no longer break the page.
+
 ## 0.1.0
 
-First version: the river, temple, trees, animals, devotees, boat and lamps; four ready-made scenes; four times of day; the `<vrindavan-scene>` tag.
+First version: the river, temple, trees, animals, people, boat and lamps; four ready-made scenes; four times of day; a tag.

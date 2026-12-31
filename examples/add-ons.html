@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your own trees, animals and sky</title>
+    <script src="https://dante-san.github.io/meadowjs/meadow.min.js"></script>
+    <script>
+      meadow.addTree("pine", (size, seed, kit) => {
+        const tree = new kit.Group();
+        const trunk = kit.shadowy(new kit.Mesh(new kit.CylinderGeometry(0.04, 0.06, 0.4, 6), kit.mat("#5b3a22")));
+        trunk.position.y = 0.2;
+
+        const crown = new kit.Group(); // this part sways in the wind
+        for (let i = 0; i < 3; i++) {
+          const tier = kit.shadowy(new kit.Mesh(new kit.ConeGeometry(0.34 - i * 0.08, 0.5, 7), kit.mat("#2c5f30")));
+          tier.position.y = 0.55 + i * 0.28;
+          tier.rotation.y = seed + i; // a little different for each tree
+          crown.add(tier);
+        }
+
+        tree.add(trunk, crown);
+        tree.scale.setScalar(size);
+        return { tree, crown };
+      });
+
+      meadow.addAnimal("rabbits", {
+        many: { calm: 1, lively: 3, most: 6 }, // for life: "calm", for "lively", and at most
+        at: [0.5, -0.4, -1.3], // how far back each one walks: 1 near, -2.4 far
+
+        // build it looking towards +x, feet on the ground
+        make: (n, kit) => {
+          const fur = kit.mat(n % 2 ? "#b9a48c" : "#e9e2d6");
+          const object = new kit.Group();
+          const body = kit.shadowy(new kit.Mesh(new kit.SphereGeometry(0.07, 8, 6), fur));
+          body.scale.x = 1.4;
+          body.position.y = 0.07;
+          const head = new kit.Group();
+          head.position.set(0.09, 0.12, 0);
+          head.add(kit.shadowy(new kit.Mesh(new kit.SphereGeometry(0.04, 7, 5), fur)));
+          for (const z of [0.015, -0.015]) {
+            const ear = new kit.Mesh(new kit.ConeGeometry(0.012, 0.09, 5), fur);
+            ear.position.set(-0.01, 0.07, z);
+            head.add(ear);
+          }
+          object.add(body, head);
+          return { object, moving: [head], head }; // list the parts you move yourself
+        },
+
+        // optional: how it moves. Leave this out for a plain walk with stops
+        move: (rabbit, now) => {
+          meadow.kit.stroll(rabbit, now); // walks it about
+          rabbit.object.position.y = Math.abs(Math.sin(rabbit.step)) * 0.08 * rabbit.go;
+          rabbit.head.rotation.z = (1 - rabbit.go) * Math.sin(now.t * 3 + rabbit.n) * 0.2;
+        },
+      });
+
+      meadow.addScene("farm", { river: "gentle", trees: "few", life: "lively", tune: { cows: 4, rabbits: 5, kinds: ["pine", "mango"] } });
+
+      meadow.addMood("storm", { sky: ["#5b6675", "#7d8894", "#a9b0b5"], sun: "#d9dde0" });
+
+      meadow.addPart("fireflies", {
+        many: { calm: 8, lively: 20, most: 60 }, // leave this out for something there is just one of
+        make: (world, count, kit) => {
+          const flies = Array.from({ length: count }, (_, i) => {
+            const fly = new kit.Mesh(new kit.SphereGeometry(0.012, 5, 4), new kit.MeshBasicMaterial({ color: "#ffe98a" }));
+            world.scene.add(fly);
+            return { fly, x: 0, z: 0, i };
+          });
+          return {
+            // the box has a new size: find everyone a place
+            layout: () => flies.forEach((f) => {
+              f.x = world.xAt((f.i * 0.618) % 1); // 0 to 1 across the box
+              f.z = world.zAt(0.8 - ((f.i * 0.37) % 1) * 2.5); // fits tall boxes too
+            }),
+            // every picture
+            step: (dt, t) => flies.forEach((f) => {
+              f.fly.position.set(f.x + Math.sin(t * 0.5 + f.i) * 0.3, 0.25 + Math.sin(t * 0.9 + f.i * 2) * 0.12, f.z);
+            }),
+          };
+        },
+      });
+    </script>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; }
+      [data-meadow] { height: 420px; }
+    </style>
+  </head>
+  <body>
+    <div data-meadow="farm" data-mood="day"></div>
+    <div data-meadow="riverside" data-mood="storm"></div>
+  </body>
+</html>

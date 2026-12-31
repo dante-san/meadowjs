@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 
 // The built files, on pages like the ones people have. Run `npm run build` first.
@@ -122,3 +122,17 @@ test("works under a strict security policy, and asks no other site for anything"
   expect(errors).toEqual([]);
   expect(asked.filter((p) => !p.startsWith("image/"))).toEqual(["/", "/meadow.min.js"]);
 });
+
+for (const file of readdirSync("examples")) {
+  test(`the example ${file} works`, async ({ page }) => {
+    const said: string[] = [];
+    page.on("pageerror", (e) => said.push(e.message));
+    page.on("console", (m) => m.text().startsWith("meadow:") && said.push(m.text()));
+    await page.route("https://dante-san.github.io/meadowjs/meadow.min.js", (route) => route.fulfill({ contentType: "text/javascript", body: readFileSync(FILES["/meadow.min.js"], "utf8") }));
+    await page.route("http://site.test/", (route) => route.fulfill({ contentType: "text/html", body: readFileSync(`examples/${file}`, "utf8") }));
+    await page.goto("http://site.test/");
+    await running(page, file === "whole-page.html" ? "body" : "[data-meadow]");
+    await page.waitForTimeout(1000); // a few pictures, so the movement has run too
+    expect(said).toEqual([]);
+  });
+}

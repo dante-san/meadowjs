@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Night with floating lamps</title>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/vrindavan"></script>
+    <title>A river at night</title>
+    <script src="https://dante-san.github.io/meadowjs/meadow.min.js" defer></script>
     <style>
       body { margin: 0; font-family: system-ui, sans-serif; }
-      vrindavan-scene { height: 420px; }
+      [data-meadow] { height: 420px; }
     </style>
   </head>
   <body>
-    <vrindavan-scene mood="night"></vrindavan-scene>
+    <div data-meadow="riverside" data-mood="night"></div>
   </body>
 </html>

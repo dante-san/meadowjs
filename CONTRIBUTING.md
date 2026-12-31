@@ -2,24 +2,42 @@
 
 ```bash
 npm install
-npm run dev        # the playground, at http://localhost:5180
-npm test           # quick checks of the layout and the settings
-npm run test:page  # checks in a real browser, with pictures
+npx playwright install chromium   # once, for the browser tests
+npm run dev        # the web page with the try-it panel, at http://localhost:5180
+npm test           # quick checks of the layout, the settings and how much is drawn
+npm run build && npm run test:page  # checks in a real browser, with pictures
 ```
+
+## Something new is one file
+
+**A tree:** copy `src/trees/ashoka.ts`, change it, and add it to the list in `src/trees/index.ts`.
+
+**An animal:** copy `src/animals/deer.ts`, change it, and add it to the list in `src/animals/index.ts`.
+
+That's all: its name works in `tune` and in the messages straight away. [docs/add-ons.md](docs/add-ons.md) explains the pieces; things inside MeadowJS work the same way as ones added from outside.
+
+Before you send it:
+
+1. Look at it in the try-it panel at every size.
+2. Run `npm run test:page -- --update-snapshots` and look at the pictures that changed. Send them along.
+3. `npm run lint`, `npm run typecheck`, `npm test` and `npm run size` must pass.
 
 ## Where things are
 
-- `src/vrindavan.ts`: the `vrindavan()` call: the canvas, moving and pausing, following the page
-- `src/options.ts`: the words people can use, and the ready-made scenes
+- `src/meadow.ts`: the `meadow()` call: the canvas, starting and stopping, following the page
+- `src/options.ts`: the words people can use, and checking them
+- `src/registry.ts`: everything a scene can be made of, and the ready-made scenes
+- `src/add.ts`: the `add…` functions
 - `src/scene.ts`: puts the parts of a scene together
-- `src/parts/`: one file per part (river, trees, animals…): where its things go and how they move
-- `src/things/`: the shapes themselves: a cow, a palm tree, the temple
+- `src/parts/`: one file per part (river, trees, sky…): where its things go and how they move
+- `src/trees/`, `src/animals/`: one file per kind
+- `src/things/`: the other shapes: the boat, the temple, people
+- `src/global.ts`: the one-file version for a normal script tag
+- `playground/`: the web page
 
-## Adding something new, like a tree or an animal
+## A few rules
 
-1. Make its shape in `src/things/`.
-2. Place and move it in the part it belongs to in `src/parts/`. Ask `w.inRiver(x, z)` before you put it anywhere, use `w.rand()` and never `Math.random()`, and pass depths through `w.zAt(z)` so it fits tall boxes too.
-3. Give it a count in `src/options.ts`.
-4. Look at it in the playground at every size, then run `npx playwright test --update-snapshots` and check the new pictures before you commit them.
-
-Please keep it small: `npm run build && npm run size` must pass. No image or model files; everything is drawn from simple shapes.
+- Ask `w.inRiver(x, z)` before you put something anywhere, use `w.rand()` and never `Math.random()`, and pass depths through `w.zAt(z)` so it fits tall boxes too.
+- Keep it light. `tests/weight.test.ts` counts how much is drawn and `npm run size` how much is loaded.
+- No image or model files; everything is drawn from simple shapes.
+- Words people see are plain, everyday words.

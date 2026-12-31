@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Behind the whole page</title>
+    <script src="https://dante-san.github.io/meadowjs/meadow.min.js" defer></script>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; }
+      main { max-width: 40rem; min-height: 200vh; margin: 45vh auto 0; padding: 2rem; background: #fffd; }
+    </style>
+  </head>
+  <body>
+    <main>Your page</main>
+    <script>
+      addEventListener("load", () => meadow("body", { mood: "day", button: true }));
+    </script>
+  </body>
+</html>

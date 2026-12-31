@@ -4,13 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>A small header strip</title>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/vrindavan"></script>
+    <script src="https://dante-san.github.io/meadowjs/meadow.min.js" defer></script>
     <style>
       body { margin: 0; font-family: system-ui, sans-serif; }
-      vrindavan-scene { height: 110px; }
+      [data-meadow] { height: 110px; }
     </style>
   </head>
   <body>
-    <vrindavan-scene preset="banner"></vrindavan-scene>
+    <div data-meadow="banner"></div>
   </body>
 </html>
