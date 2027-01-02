@@ -198,8 +198,7 @@ describe("add and place", () => {
       expect(palm.object.position.z).toBeGreaterThan(-3.1);
     }
   });
-  it("keeps to dry land and finds free places by itself", () => {
-    for (const preset of ["meadow", "riverside", "vrindavan"])
+  it.each(["meadow", "riverside", "vrindavan"])("keeps to dry land and finds free places by itself in %s", (preset) => {
       for (const box of BOXES) {
         const p = page({ preset }, box);
         p.on();

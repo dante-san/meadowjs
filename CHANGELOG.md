@@ -2,6 +2,11 @@
 
 ## Not released yet
 
+- Change anything in a scene without knowing 3D: `scene.find("cows").size(1.5).color("white")`, `scene.add("palm", { across: 0.3 })`, `.place()`, `.remove()`, `.on("click", …)` and more.
+- Build your own things, trees and animals from simple shapes with `meadow.make()`.
+- `meadow("#box")` in a script of your own uses the words written on that box straight away.
+- A new mood and a still picture, asked for together, no longer stop halfway through the fade.
+- About 8 KB bigger.
 - The pause button stays round on sites that give all buttons a smallest size.
 - The guides are pages on the website.
 - A playground with every setting, which writes the code for your kind of site.

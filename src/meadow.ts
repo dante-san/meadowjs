@@ -2,7 +2,9 @@ import { type Object3D, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from "thre
 import { drawnScene } from "./fallback";
 import { type Palette, mix, palette, skyCss } from "./land/mood";
 import { type Adding, type Things, finder } from "./find";
+import { hit, onPage } from "./core/hit";
 import type { Kit } from "./core/kit";
+import type { Thing } from "./core/world";
 import { type Options, type Preset, checked, resolve } from "./options";
 import { type LivingScene, createScene } from "./scene";
 
@@ -67,7 +69,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
 
   // The canvas lies behind the box's own content and never takes clicks. Anything changed on the
   // box is put back by destroy().
-  const before = { position: host.style.position, isolation: host.style.isolation, minHeight: host.style.minHeight };
+  const before = { position: host.style.position, isolation: host.style.isolation, minHeight: host.style.minHeight, cursor: host.style.cursor };
   if (!wholePage && getComputedStyle(host).position === "static") host.style.position = "relative";
   host.style.isolation = "isolate";
   let canvas = document.createElement("canvas");
@@ -129,7 +131,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
       if (!frameId) draw();
     });
   };
-  const things = finder({ live: () => live?.scene ?? null, moving: () => Boolean(frameId), set: (o) => set(o), show, listen: () => {} });
+  const things = finder({ live: () => live?.scene ?? null, moving: () => Boolean(frameId), set: (o) => set(o), show, listen: () => listen() });
   // a picture that doesn't move: run ahead a few seconds first, so everything is in its place
   const settle = () => {
     if (!live || moving() || !width) return;
@@ -139,6 +141,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
   const build = (renderer: WebGLRenderer) => {
     live?.scene.dispose();
     live = { renderer, scene: createScene(settings, lite) };
+    under = null; // the things are new ones
     things.again(live.scene);
     if (place !== null) live.scene.progress(place);
     paint();
@@ -334,6 +337,60 @@ function start(host: HTMLElement, words: Options): MeadowScene {
     lookWanted.y = Math.min(0.5, Math.max(-0.5, 0.5 - e.clientY / innerHeight));
   };
 
+  // --- Clicks and the mouse, once someone asks for them (see find.ts) -----------------------------------
+  // The canvas stays behind the page and takes no clicks. The box hears them, and what is not for the
+  // page's own links, buttons and words is for the scene.
+  let hearing = false;
+  let under: Thing | null = null; // the thing the mouse is on
+  let mouse: PointerEvent | null = null;
+  let looking = 0;
+  const ears = wholePage ? document : host;
+  const thingAt = (e: MouseEvent, among: Iterable<Thing>) => {
+    if (!live || onPage(e.target)) return null;
+    const box = canvas.getBoundingClientRect();
+    return hit(among, live.scene.camera, e.clientX - box.left, e.clientY - box.top, box.width, box.height);
+  };
+  const onClick = (e: Event) => {
+    if (!live || e.defaultPrevented || getSelection()?.type === "Range") return;
+    const { world } = live.scene;
+    const t = thingAt(e as MouseEvent, things.heard(world, "click"));
+    if (t) things.tell(world, t, "click", e);
+  };
+  const over = (t: Thing | null, e: Event) => {
+    const world = live?.scene.world;
+    if (!world || t === under) return;
+    const was = under;
+    under = t;
+    host.style.cursor = t && things.heard(world, "click").has(t) ? "pointer" : before.cursor;
+    if (was) things.tell(world, was, "leave", e);
+    if (t) things.tell(world, t, "hover", e);
+  };
+  const onMouse = (e: Event) => {
+    if ((e as PointerEvent).pointerType !== "mouse") return;
+    mouse = e as PointerEvent;
+    looking ||= requestAnimationFrame(() => {
+      looking = 0;
+      if (live && mouse) over(thingAt(mouse, things.heard(live.scene.world, "click", "hover", "leave")), mouse);
+    });
+  };
+  const onAway = (e: Event) => {
+    mouse = null;
+    over(null, e);
+  };
+  const listen = () => {
+    if (hearing || gone) return;
+    hearing = true;
+    ears.addEventListener("click", onClick);
+    ears.addEventListener("pointermove", onMouse, { passive: true });
+    (wholePage ? document.documentElement : host).addEventListener("pointerleave", onAway);
+  };
+  const deafen = () => {
+    cancelAnimationFrame(looking);
+    ears.removeEventListener("click", onClick);
+    ears.removeEventListener("pointermove", onMouse);
+    (wholePage ? document.documentElement : host).removeEventListener("pointerleave", onAway);
+  };
+
   place3D(canvas);
   if (!canvas.clientHeight && canvas.clientWidth && !wholePage) host.style.minHeight = `${LEAST_HEIGHT}px`;
   measure();
@@ -357,8 +414,8 @@ function start(host: HTMLElement, words: Options): MeadowScene {
       fadeFrom = shown;
       fade = 0;
     }
-    if (!frameId) {
-      shown = wanted;
+    if (!frameId || !moving()) {
+      shown = wanted; // nothing will move, so there is no fading either
       fade = 1;
     }
     if (live && !onlyColours(old, words)) {
@@ -393,6 +450,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
       if (gone) return;
       gone = true;
       things.end();
+      deafen();
       scenes.delete(host);
       clearTimeout(retry);
       sleep();

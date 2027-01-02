@@ -1,5 +1,7 @@
 # Add your own things
 
+> Most people don't need this page. `meadow.make()` builds trees, animals and anything else from simple shapes in a few lines: see [Change anything](change-anything.md). This page is for people who know three.js and want to decide everything.
+
 You can add trees, animals, scenes, skies and anything else without changing MeadowJS. Add them before the scene starts, then use them by name like the ones that come with it.
 
 With the one-file script, everything hangs on `meadow`: `meadow.addTree(…)`. With npm, import it: `import { addTree } from "meadowjs"`.

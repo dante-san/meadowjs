@@ -87,6 +87,22 @@ test("a script after it can add its own things, and scenes added later are found
   expect(errors).toEqual([]);
 });
 
+test("a script of the page's own gets the scene as it is written, and can change it with no 3D knowledge", async ({ page }) => {
+  const errors = await visit(page, `<script src="/meadow.min.js"></script>
+    <div id="a" data-meadow="riverside" data-mood="night" ${LITE} style="height:200px"></div>
+    <script>
+      meadow.make("hut", (hut) => { hut.box(0.6, 0.4, 0.5).color("#c98b5a"); });
+      const scene = meadow("#a");
+      window.first = document.querySelector("#a > canvas").style.background;
+      window.builds = 0;
+      scene.add("hut", { across: 0.7 }).each(() => window.builds++);
+    </script>`);
+  await running(page, "#a");
+  expect(await page.evaluate(() => (window as any).first)).toContain(NIGHT);
+  expect(await page.evaluate(() => (window as any).builds)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test("works beside RequireJS, as in Magento", async ({ page }) => {
   // as a plain script on a page that has RequireJS
   const plain = await visit(page, `<script src="/require.js"></script><script src="/meadow.min.js"></script><div id="a" data-meadow ${LITE} style="height:200px"></div>`);
@@ -121,6 +137,20 @@ test("works under a strict security policy, and asks no other site for anything"
   await expect(page.getByRole("button", { name: "Pause the moving picture" })).toBeVisible();
   expect(errors).toEqual([]);
   expect(asked.filter((p) => !p.startsWith("image/"))).toEqual(["/", "/meadow.min.js"]);
+});
+
+test("everything written in the guide to changing a scene works as it stands", async ({ page }) => {
+  const said: string[] = [];
+  page.on("console", (m) => m.text().startsWith("meadow:") && said.push(m.text()));
+  const code = [...readFileSync("docs/change-anything.md", "utf8").matchAll(/```js\r?\n([\s\S]*?)```/g)].map(([, js]) => `{ ${js} }`);
+  expect(code.length).toBeGreaterThan(6);
+  const errors = await visit(page, `<script src="/meadow.min.js"></script><div id="header" ${LITE} style="height:300px"></div>
+    <script>const scene = meadow("#header", { preset: "vrindavan", tune: { quality: "lite" } });</script>
+    ${code.map((js) => `<script>${js}</script>`).join("\n")}`);
+  await running(page, "#header");
+  await page.waitForTimeout(1000);
+  expect(said).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 for (const file of readdirSync("examples")) {

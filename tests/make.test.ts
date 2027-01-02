@@ -1,4 +1,4 @@
-import { Box3, type Mesh, type Object3D, Vector3 } from "three";
+import { Box3, type Mesh, type Object3D } from "three";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { finder } from "../src/find";
 import { make } from "../src/make";
@@ -87,8 +87,7 @@ describe("building", () => {
 });
 
 describe("in the scene", () => {
-  it("stands on dry land in every box, and animals and trees keep clear of it", () => {
-    for (const preset of ["meadow", "riverside", "vrindavan"])
+  it.each(["meadow", "riverside", "vrindavan"])("stands on dry land in every box of %s, and animals and trees keep clear of it", (preset) => {
       for (const box of BOXES) {
         const p = page({ preset }, box);
         p.add("hut", { across: 0.7, back: 0.45 });
