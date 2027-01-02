@@ -16,7 +16,7 @@ const BOXES: [number, number][] = [[1920, 136], [1440, 136], [1440, 72], [390, 8
 const page = (words: Options = {}, [w, h]: [number, number] = [1440, 400]) => {
   const live = createScene(resolve(checked(words)), false);
   live.layout(w, h);
-  const things = finder({ live: () => live, moving: () => true, set: () => {}, show: (again) => again && live.layout(), listen: () => {} });
+  const things = finder({ live: () => live, moving: () => true, settings: () => resolve(checked(words)), set: () => {}, show: (again) => again && live.layout(), listen: () => {} });
   return { ...live, ...things, get: (name: string) => live.world.things.filter((t) => t.names.includes(name)) };
 };
 const meshes = (o: Object3D) => {

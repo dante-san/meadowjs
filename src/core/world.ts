@@ -36,7 +36,7 @@ export interface World {
   lanes: { z: number; min: number; max: number }[]; // where animals walk, kept clear of trees
   things: Thing[]; // everything that has a name (see find.ts), our own first, then what was added
   put: (names: string | string[], object: Object3D, more?: Partial<Thing>) => Thing; // stands it in the scene, under its names
-  taken: { x: number; z: number; r: number; spot: Spot | null }[]; // where someone put something
+  taken: { x: number; z: number; r: number; spot: Place | null }[]; // where someone put something
   blocked: (x: number, z: number, margin?: number) => boolean; // is something standing there?
 }
 
@@ -48,6 +48,10 @@ export interface Spot {
   back?: number;
   /** Exactly there, even in the water or inside something else. */
   anywhere?: boolean;
+}
+/** A place said in words is only about there: it makes room for what stands there already. */
+export interface Place extends Spot {
+  about?: boolean;
 }
 /** The depth (for `zAt`) of a `back` from 0 to 1. */
 export const depthOf = (back: number) => 0.8 - 3.85 * back;
@@ -65,8 +69,9 @@ export interface Thing {
   r: number; // how much ground it covers
   stands?: boolean; // it can be put anywhere on the land, and turned
   walks?: boolean; // it can be put anywhere, and walks about there
-  spot: Spot | null; // where someone put it
+  spot: Place | null; // where someone put it
   turn: number | null; // which way someone turned it
+  overRiver?: boolean; // it stands across the water
   gone?: boolean; // taken away
   no?: string[]; // what can't be done with it
   recolor?: (color: ColorRepresentation) => void; // when painting it isn't enough

@@ -51,7 +51,7 @@ export function asHtml({ options, height, page }: Made): string {
   const short = shortest(options);
   if (page) return `<script>\n  addEventListener("load", () => {\n    meadow("body"${said(short, "    ")});\n  });\n</script>`;
   const { preset, ...rest } = short;
-  const words = Object.entries(rest).map(([k, v]) => (typeof v === "object" ? ` data-${k}='${quoted(JSON.stringify(v))}'` : ` data-${k}="${v}"`));
+  const words = Object.entries(rest).map(([k, v]) => (typeof v === "object" ? ` data-${k}='${quoted(JSON.stringify(v))}'` : ` data-${k}="${quoted(String(v)).replace(/"/g, "&quot;")}"`));
   return `<div data-meadow${preset ? `="${preset}"` : ""}${words.join("")} style="height: ${height}px">\n  Your words\n</div>`;
 }
 

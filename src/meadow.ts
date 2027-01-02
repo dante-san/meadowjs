@@ -6,6 +6,7 @@ import { hit, onPage } from "./core/hit";
 import type { Kit } from "./core/kit";
 import type { Thing } from "./core/world";
 import { type Options, type Preset, checked, resolve } from "./options";
+import { tell } from "./say";
 import { type LivingScene, createScene } from "./scene";
 
 /** A running scene. */
@@ -131,7 +132,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
       if (!frameId) draw();
     });
   };
-  const things = finder({ live: () => live?.scene ?? null, moving: () => Boolean(frameId), set: (o) => set(o), show, listen: () => listen() });
+  const things = finder({ live: () => live?.scene ?? null, moving: () => Boolean(frameId), settings: () => settings, set: (o) => set(o), show, listen: () => listen() });
   // a picture that doesn't move: run ahead a few seconds first, so everything is in its place
   const settle = () => {
     if (!live || moving() || !width) return;
@@ -148,6 +149,8 @@ function start(host: HTMLElement, words: Options): MeadowScene {
     if (width) fit();
     settle();
   };
+
+  things.write(settings.things);
 
   // --- 3D on and off --------------------------------------------------------------------------------
   // The 3D starts when the box comes near the screen. Until then, and whenever there is no 3D (an old
@@ -408,6 +411,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
     const old = words;
     words = merge(words, wordsOf(options));
     settings = resolve(words);
+    things.write(settings.things);
     const colours = palette(settings.mood);
     if (skyCss(colours) !== skyCss(wanted) || colours.night !== wanted.night || !colours.sun.equals(wanted.sun)) {
       wanted = colours;
@@ -470,15 +474,16 @@ function start(host: HTMLElement, words: Options): MeadowScene {
 // new words over the old ones; a new preset starts afresh but keeps the mood, wind,
 // button and fine details
 function merge(old: Options, more: Options): Options {
-  const kept = more.preset && more.preset !== old.preset ? { mood: old.mood, wind: old.wind, button: old.button, tune: old.tune } : old;
+  const kept = more.preset && more.preset !== old.preset ? { mood: old.mood, wind: old.wind, button: old.button, add: old.add, tune: old.tune } : old;
   return { ...kept, ...more, tune: more.tune ? { ...kept.tune, ...more.tune } : kept.tune };
 }
 
-// is the mood, wind, sky or button all that changed? Then the scene needn't be built again
+// is the mood, wind, sky, button or what was added all that changed? Then the scene needn't be built again
 function onlyColours(a: Options, b: Options): boolean {
-  const rest = ({ mood: _m, wind: _w, button: _b, tune, ...words }: Options) => {
+  const rest = ({ mood: _m, wind: _w, button: _b, add, tune, ...words }: Options) => {
     const { colors: _c, sky: _s, ...fine } = tune ?? {};
-    return JSON.stringify([Object.entries(words).sort(), Object.entries(fine).sort()]);
+    const { on, water, tune: counts } = tell(add); // unless it brings a river, or ducks
+    return JSON.stringify([Object.entries(words).sort(), Object.entries(fine).sort(), on, water, counts]);
   };
   return rest(a) === rest(b);
 }

@@ -3,6 +3,7 @@ import meadow from "../src/global";
 import type { MeadowScene, Options, Tree, Tune } from "../src/index";
 import { checked, resolve } from "../src/options";
 import { animals, counted, moods, scenes, trees } from "../src/registry";
+import { tell } from "../src/say";
 import { type Made, asHtml, asReact, asScript, shortest } from "./code";
 import { copy, copyButtons, group } from "./page";
 
@@ -47,9 +48,9 @@ function show() {
   const next = shortest(made.options);
   const has = (all: object = {}, some: object = {}) => Object.keys(some).every((k) => k in all);
   // words can be changed in a running scene, but not taken back: then it starts anew
-  const same = next.preset === shown.preset && has({ ...next, mood: 1, wind: 1, button: 1, tune: 1 }, shown) && has(next.tune, shown.tune);
+  const same = next.preset === shown.preset && has({ ...next, mood: 1, wind: 1, button: 1, add: 1, tune: 1 }, shown) && has(next.tune, shown.tune);
   if (JSON.stringify(next) === JSON.stringify(shown)) return;
-  if (same) scene.set({ mood: "dawn", wind: 0.5, button: false, ...next });
+  if (same) scene.set({ mood: "dawn", wind: 0.5, button: false, add: "", ...next });
   else {
     scene.destroy();
     scene = meadow(box, next);
@@ -145,12 +146,41 @@ function hint(text: string) {
 const times = (v: number) => (v === 1 ? "usual" : `${v} times`);
 const share = (v: number) => `${Math.round(v * 100)}%`;
 
+section("Say what you want to see", true);
+const said = make('<label class="text"><span>In your own words, with commas between</span><input type="text" maxlength="400" placeholder="a big red house on the left, 3 sheep" /></label>');
+const saying = said.lastElementChild as HTMLInputElement;
+const unsure = make('<p class="hint" role="status"></p>');
+const say = (words: string) => change({ add: words.trim() || undefined });
+let typing: ReturnType<typeof setTimeout> | undefined;
+saying.addEventListener("input", () => {
+  clearTimeout(typing);
+  typing = setTimeout(() => say(saying.value), 500); // not at every letter
+});
+saying.addEventListener("keydown", (e) => e.key === "Enter" && e.preventDefault()); // it would send the form
+const ideas = make('<div class="ideas" role="group" aria-label="Add one of these"></div>');
+for (const idea of ["a house", "a hut", "a windmill", "a bridge", "a fence", "a well", "rocks", "a pine", "a sheep", "a rabbit"]) {
+  const button = make(`<button type="button">${idea}</button>`);
+  button.addEventListener("click", () => {
+    clearTimeout(typing);
+    saying.value = [saying.value.trim().replace(/,$/, ""), idea].filter(Boolean).join(", ");
+    say(saying.value);
+  });
+  ideas.append(button);
+}
+part.append(said, unsure, ideas);
+marks.push(() => {
+  const now = made.options.add ?? "";
+  if (document.activeElement !== saying) saying.value = now;
+  unsure.textContent = tell(now).wrong[0] ?? "";
+  unsure.hidden = !unsure.textContent;
+});
+
 section("Scene and sky", true);
 choose("Start from", Object.keys(scenes).map((s) => [s, title(s)]), () => made.options.preset ?? "meadow", (preset) => {
   // a ready-made scene brings its own land and animals; the sky and the wind stay
-  const { mood, wind, button } = made.options;
+  const { mood, wind, button, add } = made.options;
   const { colors } = tune();
-  made.options = { preset, mood, wind, button, ...(colors && { tune: { colors } }) };
+  made.options = { preset, mood, wind, button, add, ...(colors && { tune: { colors } }) };
   change({});
 });
 const OWN = "own";
@@ -191,11 +221,12 @@ slide("Exact number of trees", { from: 0, to: 60, get: () => settings().treeCoun
 const kinds = make("<fieldset><legend>Kinds of tree</legend></fieldset>");
 part.append(kinds);
 const KINDS = Object.keys(trees) as Tree[];
+const USUAL = KINDS.filter((k) => !trees[k].asked);
 for (const kind of KINDS) {
-  tick(title(kind), () => (settings().kinds ?? KINDS).includes(kind), (on) => {
-    const now = settings().kinds ?? KINDS;
+  tick(title(kind), () => (settings().kinds ?? USUAL).includes(kind), (on) => {
+    const now = settings().kinds ?? USUAL;
     const next = KINDS.filter((k) => (k === kind ? on : now.includes(k)));
-    change({}, { kinds: next.length && next.length < KINDS.length ? next : undefined }); // none ticked: all of them
+    change({}, { kinds: next.length && next.join() !== USUAL.join() ? next : undefined }); // none ticked: the usual ones
   }, () => false, kinds);
 }
 
@@ -330,7 +361,7 @@ $("#surprise").addEventListener("click", () => {
       trees: any(["many", "some", "few"] as const),
       life: any(["lively", "calm"] as const),
       wind: Math.round(Math.random() * 20) / 20,
-      tune: { ...Object.fromEntries(numbers), ...(some.length && some.length < KINDS.length && { kinds: some }), seed: 1 + Math.floor(Math.random() * 50), riverWidth: any([0.8, 1, 1.3]) },
+      tune: { ...Object.fromEntries(numbers), ...(some.length && { kinds: some }), seed: 1 + Math.floor(Math.random() * 50), riverWidth: any([0.8, 1, 1.3]) },
     },
   });
   keep();

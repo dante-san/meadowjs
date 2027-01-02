@@ -5,6 +5,7 @@ import type { Kit } from "./core/kit";
 import type { Part, World } from "./core/world";
 import type { Options } from "./options";
 import { MOODS as OUR_MOODS, type MoodColors } from "./land/moods";
+import { READY_ANIMALS, READY_THINGS, READY_TREES } from "./ready";
 import { MIX, TREES as OUR_TREES } from "./trees/index";
 
 // Everything a scene can be made of. Our own things and the ones people add (see add.ts) live side
@@ -43,6 +44,10 @@ export interface TreeKind {
   };
   /** Low enough to stand in front of everything else. */
   small?: boolean;
+  /** Only there when someone asks for it, not mixed in with the others. */
+  asked?: boolean;
+  /** Stands across the river, like a bridge. */
+  overRiver?: boolean;
 }
 
 /** A kind of animal that walks about the meadow. */
@@ -71,11 +76,18 @@ export interface PartKind {
 /** A ready-made scene: any of the words. What it leaves out comes from the plain meadow. */
 export type SceneWords = Omit<Options, "preset">;
 
-export const trees: Record<string, TreeKind> = { ...OUR_TREES };
-export const animals: Record<string, AnimalKind<any>> = { ...ANIMALS };
+export const trees: Record<string, TreeKind> = { ...OUR_TREES, ...READY_TREES };
+export const animals: Record<string, AnimalKind<any>> = { ...ANIMALS, ...READY_ANIMALS };
 export const parts: Record<string, PartKind> = {};
-/** Things people built (see make.ts) that only stand where they are put. */
-export const made: Record<string, TreeKind> = {};
+/** Things that only stand where they are put: the ready-made ones, and what people build (see make.ts). */
+export const made: Record<string, TreeKind> = { ...READY_THINGS };
+
+const ready = new Set(Object.keys({ ...READY_TREES, ...READY_ANIMALS, ...READY_THINGS }));
+/** Someone's own "house" or "sheep" takes the place of the ready-made one, whatever sort of thing it is. */
+export function free(name: string) {
+  if (!ready.delete(name)) return;
+  for (const all of [trees, animals, made]) delete all[name];
+}
 export const moods: Record<string, MoodColors> = { ...OUR_MOODS };
 export const scenes: Record<string, SceneWords> = {
   meadow: { river: false, temple: false, trees: "some", life: "lively" },
@@ -105,11 +117,11 @@ export function counted(): Record<string, Many> {
 }
 
 /** The trees of a meadow in turn, with their sizes: our own list, and every other kind mixed in. */
-export function treeMix(): [kind: string, size: number][] {
+export function treeMix(kinds: string[] = []): [kind: string, size: number][] {
   const mix = [...MIX];
   const listed = new Set(MIX.map(([kind]) => kind));
   Object.keys(trees)
-    .filter((kind) => !listed.has(kind))
+    .filter((kind) => !listed.has(kind) && (!trees[kind].asked || kinds.includes(kind)))
     .forEach((kind, i) => [1, 0.85, 1.15].forEach((size, k) => mix.splice(1 + i + k * 6, 0, [kind, size])));
   return mix;
 }
@@ -121,5 +133,5 @@ export const names = () => [...new Set([...NAMES, ...Object.keys(animals), ...Ob
 /** The right name for one that may be written a little differently: "cow", "palms". */
 export function nameOf(said: string, known = names()): string | undefined {
   const name = said.trim();
-  return [name, `${name}s`, name.replace(/s$/, ""), name.replace(/es$/, "")].find((n) => known.includes(n));
+  return [name, `${name}s`, name.replace(/s$/, ""), name.replace(/es$/, ""), name.replace(/y$/, "ies")].find((n) => known.includes(n));
 }

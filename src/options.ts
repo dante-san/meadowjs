@@ -1,12 +1,13 @@
 import type { MoodColors, MOODS } from "./land/moods";
 import { counted, moods, scenes, trees } from "./registry";
+import { type Said, tell } from "./say";
 
 // a word we know, or one that was added (see add.ts); editors still suggest ours
 type Added = string & {};
 
 export type Preset = "meadow" | "riverside" | "banner" | "vrindavan" | Added;
 export type Mood = keyof typeof MOODS | Added;
-export type Tree = "kadamba" | "palm" | "banana" | "mango" | "ashoka" | "bush" | Added;
+export type Tree = "kadamba" | "palm" | "banana" | "mango" | "ashoka" | "bush" | "pine" | Added;
 
 /** The few words that describe a scene. Any of them can be left out; the preset fills it in. */
 export interface Options {
@@ -26,6 +27,8 @@ export interface Options {
   wind?: number;
   /** A small pause button in the corner, for pages without their own. Give the words in your language if you like. */
   button?: boolean | { pause: string; play: string };
+  /** More things in it, in plain words: "a red house on the left, 3 sheep, a windmill". */
+  add?: string;
   /** Fine details. Most sites never need this. */
   tune?: Tune;
 }
@@ -35,6 +38,8 @@ export interface Tune {
   cows?: number;
   deer?: number;
   peacocks?: number;
+  sheep?: number;
+  rabbits?: number;
   egrets?: number;
   ducks?: number;
   butterflies?: number;
@@ -88,6 +93,7 @@ export interface Settings {
   still: number | null; // seconds in, for one picture that doesn't move
   button: boolean | { pause: string; play: string };
   counts: Counts;
+  things: Said[]; // what `add` asks for
 }
 /** How many of each thing, by name. */
 export type Counts = Record<string, number>;
@@ -103,7 +109,7 @@ const ALLOWED: Record<string, () => unknown[]> = {
   trees: () => [false, "few", "some", "many"],
   life: () => [false, "calm", "lively"],
 };
-const WORDS = [...Object.keys(ALLOWED), "wind", "button", "tune"];
+const WORDS = [...Object.keys(ALLOWED), "wind", "button", "add", "tune"];
 
 const isNumber = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 const isYesNo = (v: unknown) => typeof v === "boolean";
@@ -163,7 +169,10 @@ export function checked(options: Options): Options {
     if (value === undefined || value === null) continue;
     if (!WORDS.includes(key)) console.warn(`meadow: there is no setting "${key}". You can use: ${WORDS.join(", ")}.`);
     else if (key === "tune") out.tune = checkedTune(value);
-    else if (key === "wind" && !isNumber(value)) console.warn(`meadow: "wind" must be a number from 0 to 1, not ${say(value)}.`);
+    else if (key === "add") {
+      if (isText(value)) for (const wrong of tell((out.add = value)).wrong) console.warn(`meadow: ${wrong}`);
+      else console.warn(`meadow: "add" must be words like "a red house on the left, 3 sheep", not ${say(value)}.`);
+    } else if (key === "wind" && !isNumber(value)) console.warn(`meadow: "wind" must be a number from 0 to 1, not ${say(value)}.`);
     else if (key === "button" && !isYesNo(value) && !(isObject(value) && isText(value.pause) && isText(value.play))) console.warn(`meadow: "button" must be true, false or { pause: "…", play: "…" }.`);
     else if (ALLOWED[key] && !ALLOWED[key]().includes(value)) console.warn(`meadow: "${key}" can't be "${value}". You can use: ${ALLOWED[key]().join(", ")}.`);
     else out[key] = value;
@@ -179,9 +188,12 @@ const num = (v: unknown, or: number) => (typeof v === "number" && Number.isFinit
 export function resolve(options: Options = {}): Settings {
   const scene = scenes[options.preset ?? "meadow"];
   const words = { ...scenes.meadow, ...scene, ...options };
-  const tune: Tune & Record<string, unknown> = { ...scene.tune, ...options.tune };
-  const river = words.river === true ? "winding" : (words.river ?? false);
-  const temple = words.temple ?? false;
+  // what `add` asks for that is part of the scene itself: ducks bring their river, unless you said no
+  const added = tell(words.add);
+  const tune: Tune & Record<string, unknown> = { ...scene.tune, ...added.tune, ...options.tune };
+  const brings = !words.river && options.river === undefined && (added.on.river ? "winding" : added.water && "gentle");
+  const river = brings || (words.river === true ? "winding" : (words.river ?? false));
+  const temple = words.temple || Boolean(options.temple === undefined && added.on.temple);
   const counts: Counts = {};
   for (const [name, many] of Object.entries(counted())) {
     const usual = many.withTemple && !temple ? 0 : words.life ? many[words.life] : (many.none ?? 0);
@@ -202,11 +214,12 @@ export function resolve(options: Options = {}): Settings {
     templeAt: clamp(num(tune.templeAt, 0.06), 0.04, 0.4),
     templeSize: clamp(num(tune.templeSize, 1), 0.5, 1.15),
     seed: num(tune.seed, 7),
-    boat: river ? (tune.boat ?? Boolean(words.life)) : false,
+    boat: river ? (tune.boat ?? (added.on.boat || Boolean(words.life))) : false,
     quality: tune.quality ?? "auto",
     still: tune.still === undefined || tune.still === false ? null : tune.still === true ? 4 : clamp(tune.still, 0, 60),
     button: words.button ?? false,
     counts,
+    things: added.things,
   };
 }
 

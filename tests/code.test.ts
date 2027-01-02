@@ -9,6 +9,7 @@ const SCENES: Options[] = [
   { preset: "riverside" },
   { preset: "vrindavan", mood: "night", wind: 0.8, temple: false, tune: { cows: 4, deer: 0, boat: false } },
   { preset: "banner", trees: false, river: false, life: false, tune: { trees: 12, kinds: ["palm", "bush"], sky: false, mountains: false } },
+  { preset: "riverside", add: 'a "red" house & a hut <b>, 3 sheep, a bridge', tune: { cows: 1 } },
   { preset: "meadow", mood: "day", button: { pause: "L'arrêt & <stop>", play: '"Jouer"</script>' }, tune: { colors: { sky: ["#010203", "#a1b2c3", "#ffffff"], sun: "#ff0000", night: true }, still: 9, seed: 12, quality: "full" } },
 ];
 const made = (options: Options, page = false): Made => ({ options, height: 320, page });
@@ -19,7 +20,7 @@ const told = (code: string) => {
   new Function("meadow", "addEventListener", code.replace(/^import .*$/gm, ""))(meadow, (_: string, go: () => void) => go());
   return said as Options;
 };
-const unescape = (s: string) => s.replace(/&lt;/g, "<").replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+const unescape = (s: string) => s.replace(/&lt;/g, "<").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 const inHtml = (html: string) => {
   const tag = /^<div data-meadow(?:="(\w+)")?(.*) style="height: 320px">/.exec(html)!;
   const words = [...tag[2].matchAll(/ data-(\w+)=(["'])(.*?)\2/g)].map(([, word, , text]) => [word, read(word, unescape(text))]);
