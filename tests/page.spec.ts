@@ -215,7 +215,11 @@ test.describe("on a slow computer", () => {
       let now = 0;
       (window as any).gap = 40;
       performance.now = () => now;
-      window.requestAnimationFrame = (cb) => setTimeout(() => cb((now += (window as any).gap)), 0) as unknown as number;
+      window.requestAnimationFrame = (cb) => setTimeout(() => {
+        cb((now += (window as any).gap));
+        // once it is light, gaps so long that they aren't counted: nothing is decided until the test goes on
+        if ((window as any).gap === 40 && document.querySelector("canvas")?.width === 600) (window as any).gap = 1000;
+      }, 0) as unknown as number;
       window.cancelAnimationFrame = (id) => clearTimeout(id);
       Object.defineProperty(navigator, "hardwareConcurrency", { value: 12 });
       Object.defineProperty(navigator, "deviceMemory", { value: 8 });
@@ -245,11 +249,12 @@ test("survives its box being rewritten, and a wrong place for the boat", async (
   expect(errors).toEqual([]);
 });
 
-// clicks down the middle of the box until `done` says so; gives back where that was
-const clickDown = async (page: Page, done: () => Promise<boolean>) => {
+// clicks up the middle of the box until `done` says so; gives back a spot well inside what was hit
+// (its edge moves, as it sways and jumps)
+const clickUp = async (page: Page, done: () => Promise<boolean>) => {
   for (let y = 130; y > 40; y -= 8) {
     await page.mouse.click(300, y);
-    if (await done()) return y;
+    if (await done()) return y - 12;
   }
   return 0;
 };
@@ -264,9 +269,13 @@ test("a click on a thing reaches it, and the page's own links come first", async
       bush.jump().color("red");
     }).on("hover", () => (w.hovers = (w.hovers ?? 0) + 1)).on("leave", () => (w.leaves = (w.leaves ?? 0) + 1));
   });
-  const y = await clickDown(page, async () => (await count(page, "clicks")) > 0);
+  const y = await clickUp(page, async () => (await count(page, "clicks")) > 0);
   expect(y).toBeGreaterThan(0);
   const cursor = () => page.evaluate(() => document.getElementById("box")!.style.cursor);
+  await page.mouse.move(20, 10);
+  await expect.poll(() => page.evaluate(() => document.getElementById("box")!.style.cursor)).toBe("");
+  await page.evaluate(() => Object.assign(window, { hovers: 0, leaves: 0 }));
+  await page.mouse.move(300, y);
   await expect.poll(() => count(page, "hovers")).toBe(1);
   expect(await cursor()).toBe("pointer");
   await page.mouse.move(20, 10);
