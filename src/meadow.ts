@@ -1,6 +1,8 @@
-import { PCFShadowMap, SRGBColorSpace, WebGLRenderer } from "three";
+import { type Object3D, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from "three";
 import { drawnScene } from "./fallback";
 import { type Palette, mix, palette, skyCss } from "./land/mood";
+import { type Adding, type Things, finder } from "./find";
+import type { Kit } from "./core/kit";
 import { type Options, type Preset, checked, resolve } from "./options";
 import { type LivingScene, createScene } from "./scene";
 
@@ -8,6 +10,10 @@ import { type LivingScene, createScene } from "./scene";
 export interface MeadowScene {
   /** Change any of the words, e.g. `set({ mood: "night" })`. The rest stays as it is. */
   set(options: Preset | Options): void;
+  /** Some of the things in it, to change them: `find("cows").size(1.5)`, `find("palm, mango").hide()`. */
+  find(names: string): Things;
+  /** Puts one more tree, animal or thing you built in it: `add("palm", { across: 0.3, back: 0.5 })`. */
+  add(what: string | ((kit: Kit, n: number) => Object3D), how?: Adding): Things;
   /** Row the boat to a place along the river, 0 to 1: reading progress, scroll, anything. */
   progress(p: number): void;
   pause(): void;
@@ -106,6 +112,24 @@ function start(host: HTMLElement, words: Options): MeadowScene {
     live.renderer.setSize(width, height, false);
     live.scene.layout(width, height);
   };
+  // what people change with find() and add(): many changes in a row are shown in one go
+  let due: { again: boolean } | null = null;
+  const show = (again: boolean) => {
+    if (due) {
+      due.again ||= again;
+      return;
+    }
+    due = { again };
+    queueMicrotask(() => {
+      const now = due;
+      due = null;
+      if (gone || !live || !width) return;
+      if (now?.again) live.scene.layout();
+      live.scene.mood(shown);
+      if (!frameId) draw();
+    });
+  };
+  const things = finder({ live: () => live?.scene ?? null, moving: () => Boolean(frameId), set: (o) => set(o), show, listen: () => {} });
   // a picture that doesn't move: run ahead a few seconds first, so everything is in its place
   const settle = () => {
     if (!live || moving() || !width) return;
@@ -115,6 +139,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
   const build = (renderer: WebGLRenderer) => {
     live?.scene.dispose();
     live = { renderer, scene: createScene(settings, lite) };
+    things.again(live.scene);
     if (place !== null) live.scene.progress(place);
     paint();
     if (width) fit();
@@ -321,35 +346,38 @@ function start(host: HTMLElement, words: Options): MeadowScene {
   document.addEventListener("visibilitychange", update);
   lessMotion.addEventListener("change", update);
 
-  return {
-    set: (options) => {
-      if (gone) return;
-      const old = words;
-      words = merge(words, wordsOf(options));
-      settings = resolve(words);
-      const colours = palette(settings.mood);
-      if (skyCss(colours) !== skyCss(wanted) || colours.night !== wanted.night || !colours.sun.equals(wanted.sun)) {
-        wanted = colours;
-        fadeFrom = shown;
-        fade = 0;
-      }
+  const set = (options: Preset | Options) => {
+    if (gone) return;
+    const old = words;
+    words = merge(words, wordsOf(options));
+    settings = resolve(words);
+    const colours = palette(settings.mood);
+    if (skyCss(colours) !== skyCss(wanted) || colours.night !== wanted.night || !colours.sun.equals(wanted.sun)) {
+      wanted = colours;
+      fadeFrom = shown;
+      fade = 0;
+    }
+    if (!frameId) {
+      shown = wanted;
+      fade = 1;
+    }
+    if (live && !onlyColours(old, words)) {
+      lite = light();
+      build(live.renderer);
+      if (moving()) draw();
+    } else {
+      live?.scene.wind(settings.wind);
       if (!frameId) {
-        shown = wanted;
-        fade = 1;
-      }
-      if (live && !onlyColours(old, words)) {
-        lite = light();
-        build(live.renderer);
-        if (moving()) draw();
-      } else {
-        live?.scene.wind(settings.wind);
-        if (!frameId) {
-          paint();
-          draw();
-        } else if (fade === 1) paint();
-      }
-      update();
-    },
+        paint();
+        draw();
+      } else if (fade === 1) paint();
+    }
+    update();
+  };
+  return {
+    set,
+    find: things.find,
+    add: things.add,
     progress: (p) => {
       if (gone || !Number.isFinite(p)) return;
       place = p;
@@ -364,6 +392,7 @@ function start(host: HTMLElement, words: Options): MeadowScene {
     destroy: () => {
       if (gone) return;
       gone = true;
+      things.end();
       scenes.delete(host);
       clearTimeout(retry);
       sleep();

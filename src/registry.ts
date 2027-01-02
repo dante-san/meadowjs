@@ -34,7 +34,13 @@ export interface TreeKind {
    * Builds one, standing on y = 0, about 1 to 2 high at size 1. `crown` is the part that sways in
    * the wind. `seed` is a small whole number, different for each tree, to vary them.
    */
-  make: (size: number, seed: number, kit: Kit) => { tree: Object3D; crown: Object3D };
+  make: (size: number, seed: number, kit: Kit) => {
+    tree: Object3D;
+    crown?: Object3D;
+    /** What else you move yourself, in `step`. The rest is joined into one shape so it draws fast. */
+    moving?: Object3D[];
+    step?: (now: Now) => void;
+  };
   /** Low enough to stand in front of everything else. */
   small?: boolean;
 }
@@ -68,6 +74,8 @@ export type SceneWords = Omit<Options, "preset">;
 export const trees: Record<string, TreeKind> = { ...OUR_TREES };
 export const animals: Record<string, AnimalKind<any>> = { ...ANIMALS };
 export const parts: Record<string, PartKind> = {};
+/** Things people built (see make.ts) that only stand where they are put. */
+export const made: Record<string, TreeKind> = {};
 export const moods: Record<string, MoodColors> = { ...OUR_MOODS };
 export const scenes: Record<string, SceneWords> = {
   meadow: { river: false, temple: false, trees: "some", life: "lively" },
@@ -104,4 +112,14 @@ export function treeMix(): [kind: string, size: number][] {
     .filter((kind) => !listed.has(kind))
     .forEach((kind, i) => [1, 0.85, 1.15].forEach((size, k) => mix.splice(1 + i + k * 6, 0, [kind, size])));
   return mix;
+}
+
+// the other things in a scene that have a name, for `scene.find()`
+const NAMES = ["trees", "animals", "sun", "clouds", "stars", "mountains", "mist", "ground", "river", "sand", "boat", "temple", "tulsi", "singers", "birds", "butterflies", "grass", "flowers", "plants", "leaves", "ducks", "egrets", "lotus", "diyas"];
+/** Every name there is. */
+export const names = () => [...new Set([...NAMES, ...Object.keys(animals), ...Object.keys(trees), ...Object.keys(made), ...Object.keys(parts)])];
+/** The right name for one that may be written a little differently: "cow", "palms". */
+export function nameOf(said: string, known = names()): string | undefined {
+  const name = said.trim();
+  return [name, `${name}s`, name.replace(/s$/, ""), name.replace(/es$/, "")].find((n) => known.includes(n));
 }
