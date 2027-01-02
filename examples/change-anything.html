@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Change anything, add anything</title>
+    <script src="https://dante-san.github.io/meadowjs/meadow.min.js"></script>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; }
+      [data-meadow] { height: 420px; }
+      h1 { margin: 0; padding: 24px; }
+    </style>
+  </head>
+  <body>
+    <div id="farm" data-meadow="banner" data-mood="day"><h1>Click a cow</h1></div>
+    <script>
+      // build: shapes stand on the ground until you lift them
+      meadow.make("hut", (hut) => {
+        hut.box(0.6, 0.4, 0.5).color("#e3c79a");
+        hut.roof(0.8, 0.32, 0.62).color("#a4552f").up(0.4);
+        hut.box(0.14, 0.24, 0.02).color("#5b3a22").front(0.25);
+      });
+
+      meadow.make("windmill", (mill) => {
+        mill.cylinder(0.2, 0.9, 0.12).color("#efe4d0");
+        mill.cone(0.15, 0.16).color("#a4552f").up(0.9);
+        const sails = mill.group().up(0.85).front(0.2).spin(0.15);
+        for (let i = 0; i < 4; i++) sails.box(0.1, 0.5, 0.02).color("#8a5a2b").roll(i * 90);
+      });
+
+      meadow.make("sheep", (sheep) => {
+        sheep.ball(0.12).up(0.09).color("white");
+        sheep.ball(0.06).up(0.17).right(0.13).color("#3a3230");
+        for (const x of [0.06, -0.06]) {
+          for (const z of [0.05, -0.05]) sheep.cylinder(0.013, 0.14).right(x).front(z).color("#3a3230").swing();
+        }
+      }, { as: "animal", speed: 1.5 });
+
+      const scene = meadow("#farm");
+
+      // add
+      scene.add("hut", { across: 0.62, back: 0.25, size: 1.3, turn: -20 });
+      scene.add("windmill", { across: 0.82, back: 0.3, size: 1.5 });
+      scene.add("palm", { across: 0.08, back: 0.2 }).size(1.3);
+      scene.add("bush", { across: 0.72, back: 0.05, many: 3 });
+
+      // find and change
+      scene.find("cows").size(1.3).at(0).place({ across: 0.35, back: 0.05 });
+      scene.find("kadamba").color("#d98a3a");
+
+      // react
+      scene.find("cows, sheep").on("click", (animal) => animal.jump());
+    </script>
+  </body>
+</html>

@@ -28,6 +28,8 @@ Before you send it:
 - `src/options.ts`: the words people can use, and checking them
 - `src/registry.ts`: everything a scene can be made of, and the ready-made scenes
 - `src/add.ts`: the `add…` functions
+- `src/find.ts`: `scene.find()` and `scene.add()`, and remembering what people changed
+- `src/make.ts`: building things from simple shapes
 - `src/scene.ts`: puts the parts of a scene together
 - `src/parts/`: one file per part (river, trees, sky…): where its things go and how they move
 - `src/trees/`, `src/animals/`: one file per kind
@@ -38,6 +40,7 @@ Before you send it:
 
 ## A few rules
 
+- Put things in the scene with `w.put("name", object)`, so people can find them by that name.
 - Ask `w.inRiver(x, z)` before you put something anywhere, use `w.rand()` and never `Math.random()`, and pass depths through `w.zAt(z)` so it fits tall boxes too.
 - Keep it light. `tests/weight.test.ts` counts how much is drawn and `npm run size` how much is loaded.
 - No image or model files; everything is drawn from simple shapes.

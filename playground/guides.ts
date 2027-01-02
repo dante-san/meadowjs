@@ -11,6 +11,7 @@ export const GUIDES = {
   drupal: "Drupal",
   laravel: "Laravel",
   react: "React",
+  "change-anything": "Change anything",
   "add-ons": "Add your own things",
 };
 type Guide = keyof typeof GUIDES;
@@ -46,7 +47,7 @@ function firstSteps() {
 
 function page(name: Guide) {
   const [, title, text] = /^# (.+)\n([\s\S]*)$/.exec(read(name))!;
-  const about = name === "add-ons" ? "How to add your own trees, animals, scenes and skies to MeadowJS." : `${title}: how to add a living landscape to your site, step by step.`;
+  const about = name === "change-anything" ? "Find, change, add and build things in a MeadowJS scene, without knowing 3D." : name === "add-ons" ? "How to add your own trees, animals, scenes and skies to MeadowJS." : `${title}: how to add a living landscape to your site, step by step.`;
   const list = Object.entries(GUIDES).map(([n, t]) => `<a href="./${n}.html"${n === name ? ' aria-current="page"' : ""}>${t}</a>`).join("");
   return `<!doctype html>
 <html lang="en" data-mood="day">

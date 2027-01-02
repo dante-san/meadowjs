@@ -245,6 +245,105 @@ test("survives its box being rewritten, and a wrong place for the boat", async (
   expect(errors).toEqual([]);
 });
 
+// clicks down the middle of the box until `done` says so; gives back where that was
+const clickDown = async (page: Page, done: () => Promise<boolean>) => {
+  for (let y = 130; y > 40; y -= 8) {
+    await page.mouse.click(300, y);
+    if (await done()) return y;
+  }
+  return 0;
+};
+const count = (page: Page, name: string) => page.evaluate((n) => (window as any)[n] ?? 0, name);
+
+test("a click on a thing reaches it, and the page's own links come first", async ({ page }) => {
+  const errors = await open(page, { trees: false, life: false });
+  await page.evaluate(() => {
+    const w = window as any;
+    w.scene.add("bush", { across: 0.5, back: 0.4, size: 1.5 }).on("click", (bush: any) => {
+      w.clicks = (w.clicks ?? 0) + 1;
+      bush.jump().color("red");
+    }).on("hover", () => (w.hovers = (w.hovers ?? 0) + 1)).on("leave", () => (w.leaves = (w.leaves ?? 0) + 1));
+  });
+  const y = await clickDown(page, async () => (await count(page, "clicks")) > 0);
+  expect(y).toBeGreaterThan(0);
+  const cursor = () => page.evaluate(() => document.getElementById("box")!.style.cursor);
+  await expect.poll(() => count(page, "hovers")).toBe(1);
+  expect(await cursor()).toBe("pointer");
+  await page.mouse.move(20, 10);
+  await expect.poll(() => count(page, "leaves")).toBe(1);
+  expect(await cursor()).toBe("");
+  // beside it there is nothing to click
+  const before = await count(page, "clicks");
+  await page.mouse.click(80, y);
+  expect(await count(page, "clicks")).toBe(before);
+  // words over it let a click through, a link does not
+  await page.evaluate(() => document.getElementById("box")!.insertAdjacentHTML("beforeend", '<p id="words" style="position:absolute;inset:0;margin:0">words</p>'));
+  await page.mouse.click(300, y);
+  await expect.poll(() => count(page, "clicks")).toBe(before + 1);
+  await page.evaluate(() => void (document.getElementById("words")!.innerHTML = '<a href="#there" style="position:absolute;inset:0">link</a>'));
+  await page.mouse.click(300, y);
+  expect(await count(page, "clicks")).toBe(before + 1);
+  expect(page.url()).toContain("#there");
+  // and nothing is left behind
+  await page.evaluate(() => {
+    document.getElementById("words")!.remove();
+    (window as any).scene.destroy();
+  });
+  await page.mouse.click(300, y);
+  expect(await count(page, "clicks")).toBe(before + 1);
+  expect(await page.evaluate(() => document.getElementById("box")!.getAttribute("style"))).toBe("width: 600px; height: 136px;");
+  expect(errors).toEqual([]);
+});
+
+test("a changed scene stays changed when the browser takes the 3D away", async ({ page }) => {
+  const errors = await open(page, { trees: false, life: false });
+  await page.evaluate(() => {
+    const w = window as any;
+    w.lib.make("hut", (hut: any) => hut.box(0.6, 0.5, 0.5).color("#ff00ff"));
+    w.scene.add("hut", { across: 0.5, back: 0.3 }).each((o: any) => {
+      w.hut = o;
+      w.built = (w.built ?? 0) + 1;
+    });
+    document.querySelector("canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext();
+  });
+  await expect.poll(() => count(page, "built"), { timeout: 30_000 }).toBe(2);
+  await page.evaluate(() => (window as any).scene.set({ river: "gentle" }));
+  expect(await count(page, "built")).toBe(3);
+  expect(await page.evaluate(() => (window as any).hut.scale.x)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("a new mood and a still picture, asked for together, both come", async ({ page }) => {
+  await open(page);
+  await expect.poll(() => drawn(page), { timeout: 30_000 }).toBeGreaterThan(0);
+  await page.evaluate(() => (window as any).scene.set({ mood: "night", tune: { still: 2 } }));
+  expect(await page.evaluate(() => document.querySelector("canvas")!.style.background)).toContain("rgb(20, 26, 60)");
+});
+
+test("a change shows in a still picture, and before the 3D starts", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, { trees: false, life: false });
+  const look = async () => (await page.locator("#box").screenshot()).toString("base64");
+  const before = await look();
+  await page.evaluate(() => (window as any).scene.find("ground").color("red"));
+  await page.waitForTimeout(300);
+  const red = await look();
+  expect(red).not.toBe(before);
+  await page.evaluate(() => (window as any).scene.find("ground").color("#86b55a"));
+  await page.waitForTimeout(300);
+  expect(await look()).toBe(before);
+  // far down the page, where nothing has started yet
+  await page.evaluate(() => {
+    const w = window as any;
+    document.body.insertAdjacentHTML("beforeend", '<div style="height:3000px"></div><div id="low" style="height:136px"></div>');
+    w.low = w.lib.meadow("#low", { tune: { quality: "lite" } });
+    w.low.add("palm", { many: 3, name: "mine" }).size(2).each(() => (w.palms = (w.palms ?? 0) + 1));
+  });
+  expect(await count(page, "palms")).toBe(0);
+  await page.evaluate(() => document.getElementById("low")!.scrollIntoView());
+  await expect.poll(() => count(page, "palms"), { timeout: 30_000 }).toBe(3);
+});
+
 test("the tag works, with words inside and changing words", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

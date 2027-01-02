@@ -1,20 +1,17 @@
-meadow.addTree("pine", (size, seed, kit) => {
-  const tree = new kit.Group();
-  const trunk = new kit.CylinderGeometry(0.04, 0.06, 0.4, 6);
-  const wood = new kit.Mesh(trunk, kit.mat("#5b3a22"));
-  wood.position.y = 0.2;
+meadow.make("pine", (pine, n) => {
+  pine.cylinder(0.05, 0.4).color("#5b3a22");
 
-  const crown = new kit.Group(); // sways in the wind
+  const crown = pine.group().sway(); // in the wind
   for (let i = 0; i < 3; i++) {
-    const cone = new kit.ConeGeometry(0.34 - i * 0.08, 0.5, 7);
-    const tier = new kit.Mesh(cone, kit.mat("#2c5f30"));
-    tier.position.y = 0.55 + i * 0.28;
-    tier.rotation.y = seed + i;
-    crown.add(kit.shadowy(tier));
+    crown.cone(0.34 - i * 0.08, 0.5)
+      .up(0.3 + i * 0.28)
+      .turn(n * 50 + i * 30)
+      .color("#2c5f30");
   }
-  tree.add(wood, crown);
-  tree.scale.setScalar(size);
-  return { tree, crown };
-});
+}, { as: "tree" });
 
-meadow("#wood", { trees: "many", tune: { kinds: ["pine"] } });
+const wood = meadow("#wood", {
+  trees: "many",
+  tune: { kinds: ["pine"] },
+});
+wood.find("cows").on("click", (cow) => cow.jump());

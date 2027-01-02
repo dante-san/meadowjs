@@ -82,6 +82,28 @@ Calling `meadow("#header")` again gives you the scene that is already there. `pr
 
 If you add boxes to the page later, call `meadow.scan()` to start them.
 
+## Change anything in it
+
+Find something, change it, add to it. No 3D knowledge needed:
+
+```js
+scene.find("cows").size(1.5).color("white");
+scene.add("palm", { across: 0.3, back: 0.5 });
+scene.find("deer").on("click", (deer) => deer.jump());
+```
+
+Build your own from simple shapes:
+
+```js
+meadow.make("hut", (hut) => {
+  hut.box(0.6, 0.4, 0.5).color("#e3c79a");
+  hut.roof(0.8, 0.32, 0.62).color("#a4552f").up(0.4);
+});
+scene.add("hut", { across: 0.7 });
+```
+
+`as: "tree"` or `as: "animal"` makes it grow or walk among the others. All of it: [Change anything](docs/change-anything.md), with a whole [working example](examples/change-anything.html).
+
 ## Fine details
 
 Most sites never need this. `tune` sets exact numbers:
@@ -100,28 +122,13 @@ meadow("#header", {
 
 A wrong word never breaks your page: it is left out, and the browser console says what you can use.
 
-## Add your own things
+## For people who know three.js
 
-Trees, animals, whole scenes, skies, or anything else, without changing MeadowJS itself:
-
-```js
-meadow.addTree("pine", (size, seed, kit) => {
-  const tree = new kit.Group();
-  const crown = new kit.Group();
-  crown.add(new kit.Mesh(new kit.ConeGeometry(0.3, 1.2, 7), kit.mat("#2c5f30")));
-  crown.position.y = 0.8;
-  tree.add(crown);
-  tree.scale.setScalar(size);
-  return { tree, crown };
-});
-meadow.addScene("forest", { trees: "many", tune: { kinds: ["pine"] } });
-```
-
-See [Add your own things](docs/add-ons.md), with a whole [working example](examples/add-ons.html).
+`scene.find("cows").each((object) => …)` gives you the real objects. Whole trees, animals, scenes, skies and parts of your own can be added with `addTree`, `addAnimal`, `addScene`, `addMood` and `addPart`, without changing MeadowJS itself. See [Add your own things](docs/add-ons.md), with a whole [working example](examples/add-ons.html).
 
 ## It is a good guest
 
-- **Small:** about 31 KB, plus three.js. A site that already uses three.js doesn't load it twice. The one-file version has it inside, about 160 KB.
+- **Small:** about 40 KB, plus three.js. A site that already uses three.js doesn't load it twice. The one-file version has it inside, about 166 KB.
 - **Light:** the 3D starts only when the box comes near the screen, and stops drawing when it is scrolled away, in a hidden tab or paused. Slow computers get a lighter version, and a still picture if even that is too much (your page gets a `meadow:slow` event).
 - **Kind:** people who ask for less motion get a still picture. Screen readers skip it. Moving things should have a way to stop them, so please use `button: true` or put `scene.pause()` on your own button.
 - **Safe:** no 3D in the browser? A small drawn picture shows instead. No tracking, no files loaded from elsewhere, works under a strict security policy.
