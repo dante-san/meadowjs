@@ -1,7 +1,8 @@
 export { meadow, type MeadowScene } from "./meadow";
 export { addAnimal, addMood, addPart, addScene, addTree } from "./add";
-export { make, type Making, type Shape, type Shapes } from "./make";
-export type { Adding, Happening, Things } from "./find";
+export { make } from "./make";
+export type { Making, Shape, Shapes } from "./core/shapes";
+export type { Adding, Happening, Size, Things } from "./find";
 export { kit, type Kit } from "./core/kit";
 export type { Animal, Now } from "./animals/walk";
 export type { Part, Spot, World } from "./core/world";

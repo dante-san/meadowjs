@@ -6,7 +6,7 @@ const kb = (files) => files.reduce((sum, f) => sum + gzipSync(readFileSync(`dist
 const js = readdirSync("dist").filter((f) => f.endsWith(".js"));
 const whole = ["meadow.min.js", "meadow.module.js"];
 const checks = [
-  ["our code (three.js not counted)", kb(js.filter((f) => !whole.includes(f))), 40],
+  ["our code (three.js not counted)", kb(js.filter((f) => !whole.includes(f))), 45],
   ...whole.map((f) => [`${f}, with three.js`, kb([f]), 185]),
 ];
 let ok = true;

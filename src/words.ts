@@ -1,9 +1,10 @@
 import type { Options } from "./options";
 
-export const WORDS = ["preset", "mood", "river", "temple", "trees", "life", "wind", "button", "tune"] as const;
+export const WORDS = ["preset", "mood", "river", "temple", "trees", "life", "wind", "button", "add", "tune"] as const;
 
 // HTML says everything in text: river (or river="true"), river="false", wind="0.8", tune='{"cows":4}'
 export function read(word: string, text: string): unknown {
+  if (word === "add") return text;
   if (text === "" || text === "true") return true;
   if (text === "false") return false;
   if (word === "wind") return Number(text);

@@ -2,9 +2,10 @@ import type { ColorRepresentation, Object3D } from "three";
 import type { Now } from "./animals/walk";
 import { paint } from "./core/paint";
 import { type Kit, kit } from "./core/kit";
-import type { Spot, Thing, World } from "./core/world";
-import type { Options } from "./options";
-import { type TreeKind, animals, counted, made, nameOf, names as allNames, trees } from "./registry";
+import type { Place, Spot, Thing, World } from "./core/world";
+import type { Options, Settings } from "./options";
+import { type TreeKind, animals, made, nameOf, names as allNames } from "./registry";
+import { type Said, type Told, kindOf, placeOf, sizeOf, tell } from "./say";
 import type { LivingScene } from "./scene";
 
 /**
@@ -14,14 +15,14 @@ import type { LivingScene } from "./scene";
 export interface Things {
   /** Only number `n`, from 0; -1 is the last. */
   at(n: number): Things;
-  /** 1 is the usual size. With `seconds` it grows or shrinks softly. */
-  size(size: number, seconds?: number): Things;
+  /** "tiny", "small", "big", "huge", or a number: 1 is the usual size. With `seconds` it grows or shrinks softly. */
+  size(size: Size | number, seconds?: number): Things;
   /** Its main colour. Small details keep theirs. */
   color(color: ColorRepresentation): Things;
   /** Turns it, in degrees. */
   turn(degrees: number): Things;
-  /** Puts it somewhere: `{ across: 0 to 1, back: 0 to 1 }`. With `seconds` it glides there. */
-  place(spot: Spot, seconds?: number): Things;
+  /** Puts it somewhere: "far left", "right front", or exactly: `{ across: 0 to 1, back: 0 to 1 }`. With `seconds` it glides there. */
+  place(spot: string | Spot, seconds?: number): Things;
   hide(): Things;
   show(): Things;
   /** Takes it away for good. */
@@ -38,9 +39,11 @@ export interface Things {
   each(act: (object: Object3D, n: number, kit: Kit) => void): Things;
 }
 
+export type Size = "tiny" | "small" | "big" | "huge" | (string & {});
+
 /** What `scene.add()` can be told. */
 export interface Adding extends Spot {
-  size?: number;
+  size?: Size | number;
   color?: ColorRepresentation;
   turn?: number;
   /** How many. They stand near each other if you say where. */
@@ -79,6 +82,7 @@ interface Listener {
 interface Host {
   live: () => LivingScene | null;
   moving: () => boolean;
+  settings: () => Settings;
   set: (words: Options) => void;
   /** Shows what changed, soon; `again` lays the scene out again first. */
   show: (again: boolean) => void;
@@ -191,8 +195,9 @@ export function finder(host: Host) {
     const self: Things = {
       at: (n) => things({ ...pick, at: Math.trunc(n) || 0 }),
       size: (k, seconds) => {
-        if (isNumber(k)) change(pick, "size", Math.min(8, Math.max(0.05, k)), seconds);
-        else warn(`a size must be a number, like 1.5, not ${JSON.stringify(k)}.`);
+        const said = typeof k === "string" ? sizeOf(k) : k;
+        if (isNumber(said)) change(pick, "size", Math.min(8, Math.max(0.05, said)), seconds);
+        else warn(`a size must be a number, like 1.5, or tiny, small, big or huge, not ${JSON.stringify(k)}.`);
         return self;
       },
       color: (c) => (change(pick, "color", c), self),
@@ -202,9 +207,11 @@ export function finder(host: Host) {
         return self;
       },
       place: (spot, seconds) => {
-        const said = spotOf(spot);
-        if (said) change(pick, "spot", said, seconds);
-        else warn("a place must be written like { across: 0.5, back: 0.3 }.");
+        const words = typeof spot === "string" ? placeOf(spot) : undefined;
+        const said = words ? words.spot : spotOf(spot as Spot);
+        words?.wrong.forEach(warn);
+        if (said) change(pick, "spot", words ? said : { ...said, about: undefined }, seconds);
+        else if (!words?.wrong.length) warn('a place must be written like "far left", "right front" or { across: 0.5, back: 0.3 }.');
         return self;
       },
       hide: () => (change(pick, "hidden", true), self),
@@ -243,24 +250,15 @@ export function finder(host: Host) {
     return things({ names, at: null });
   };
 
-  const add = (said: string | ((kit: Kit, n: number) => Object3D), { size, color, turn, many = 1, name, ...rest }: Adding = {}): Things => {
-    const can = [...Object.keys(trees), ...Object.keys(animals), ...Object.keys(made)];
-    const right = typeof said === "string" ? nameOf(said, can) : undefined;
-    if (typeof said === "string" && !right) {
-      const word = nameOf(said);
-      warn(
-        word && Object.hasOwn(counted(), word) ? `"${word}" can't be added one by one. Say how many with tune: { ${word}: 3 }.`
-        : word && WORDS[word]?.gone ? `"${word}" is part of the scene itself. Switch it on with ${word === "boat" ? "tune: { boat: true }" : `{ ${word}: true }`}.`
-        : `there is nothing called "${said}" to add. You can use: ${can.join(", ")}. Or build your own with meadow.make().`,
-      );
-      return things({ names: [], at: null });
-    }
+  // one sort of thing, and the number it is remembered by
+  const put = (said: string | ((kit: Kit, n: number) => Object3D), { size, color, turn, many = 1, name, ...rest }: Adding, words?: Place): string[] => {
     const room = MOST - added.reduce((sum, a) => sum + a.many, 0);
     const wanted = isNumber(many) ? Math.max(1, Math.round(many)) : 1;
     if (wanted > room) warn(`a scene can have ${MOST} added things at most.`);
-    if (room < 1) return things({ names: [], at: null });
+    if (room < 1) return [];
     const since = ++count;
     const id = `+${since}`;
+    const right = typeof said === "string" ? said : undefined;
     const group = !right || Object.hasOwn(made, right) ? [] : [Object.hasOwn(animals, right) ? "animals" : "trees"];
     const kind = right ?? { make: (_: number, n: number) => ({ tree: (said as (kit: Kit, n: number) => Object3D)(kit, n) }) };
     const one: Added = { kind, names: [...(right ? [right] : []), ...group, ...(name ? [name] : []), id], many: Math.min(wanted, room), since };
@@ -271,14 +269,44 @@ export function finder(host: Host) {
       build(scene, one);
       host.show(true);
     }
-    const self = things({ names: [id], at: null });
-    const spot = spotOf(rest);
-    if (spot) self.place(spot);
+    const pick = { names: [id], at: null };
+    const self = things(pick);
+    const spot = spotOf(rest) ?? words;
+    if (spot) change(pick, "spot", spot);
     if (size !== undefined) self.size(size);
     if (color !== undefined) self.color(color);
     if (turn !== undefined) self.turn(turn);
-    return self;
+    return [id];
   };
+  const putSaid = ({ kind, spot, many, size, color }: Said, how: Adding = {}) => put(kind, { many, size, color, ...how }, spot);
+
+  const add = (said: string | ((kit: Kit, n: number) => Object3D), how: Adding = {}): Things => {
+    if (typeof said === "function") return things({ names: put(said, how), at: null });
+    const one = kindOf(said);
+    const told: Told = one ? { things: [one], on: {}, water: one.water, tune: {}, wrong: [] } : tell(said);
+    told.wrong.forEach(warn);
+    // a river, a temple or ducks are words of the scene
+    const { river, temple } = host.settings();
+    const words: Options = {};
+    if (!river && (told.on.river || told.water)) words.river = told.on.river ? "winding" : "gentle";
+    if (!temple && told.on.temple) words.temple = true;
+    if (told.on.boat) told.tune.boat = true;
+    if (Object.keys(told.tune).length) words.tune = told.tune;
+    if (Object.keys(words).length) host.set(words);
+    return things({ names: told.things.flatMap((t) => putSaid(t, how)), at: null });
+  };
+
+  // what the word `add` asks for: new words take the place of the old ones
+  let written = "[]";
+  let ours: string[][] = [];
+  const write = (all: Said[]) => {
+    const text = JSON.stringify(all);
+    if (text === written) return;
+    written = text;
+    for (const names of ours) if (names.length) things({ names, at: null }).remove();
+    ours = all.map((t) => putSaid(t));
+  };
+
   const build = (scene: LivingScene, { kind, names, many, since }: Added) => {
     for (let n = 0; n < many; n++) scene.add(kind, names, since, n);
   };
@@ -292,6 +320,7 @@ export function finder(host: Host) {
   return {
     find,
     add,
+    write,
     /** The scene was built again: make every change again. */
     again: (scene: LivingScene) => {
       added.forEach((a) => build(scene, a));

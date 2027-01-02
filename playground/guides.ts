@@ -11,10 +11,16 @@ export const GUIDES = {
   drupal: "Drupal",
   laravel: "Laravel",
   react: "React",
+  "plain-words": "Say what you want to see",
   "change-anything": "Change anything",
   "add-ons": "Add your own things",
 };
 type Guide = keyof typeof GUIDES;
+const ABOUT: Partial<Record<Guide, string>> = {
+  "plain-words": "Houses, windmills, bridges and sheep in your MeadowJS scene, in plain words and without code.",
+  "change-anything": "Find, change, add and build things in a MeadowJS scene, without knowing 3D.",
+  "add-ons": "How to add your own trees, animals, scenes and skies to MeadowJS.",
+};
 
 const REPO = "https://github.com/dante-san/meadowjs";
 const plain = (html: string) => html.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -47,7 +53,7 @@ function firstSteps() {
 
 function page(name: Guide) {
   const [, title, text] = /^# (.+)\n([\s\S]*)$/.exec(read(name))!;
-  const about = name === "change-anything" ? "Find, change, add and build things in a MeadowJS scene, without knowing 3D." : name === "add-ons" ? "How to add your own trees, animals, scenes and skies to MeadowJS." : `${title}: how to add a living landscape to your site, step by step.`;
+  const about = ABOUT[name] ?? `${title}: how to add a living landscape to your site, step by step.`;
   const list = Object.entries(GUIDES).map(([n, t]) => `<a href="./${n}.html"${n === name ? ' aria-current="page"' : ""}>${t}</a>`).join("");
   return `<!doctype html>
 <html lang="en" data-mood="day">
@@ -62,7 +68,7 @@ function page(name: Guide) {
     <link rel="stylesheet" href="../style.css" />
   </head>
   <body class="guide" data-guide="${name}">
-    <header ${name === "add-ons" ? 'data-meadow="farm"' : `data-meadow="riverside" data-tune='{"kinds":["mango","ashoka","bush"]}'`} data-button="true">
+    <header ${name === "add-ons" ? 'data-meadow="farm"' : `data-meadow="riverside" data-tune='{"kinds":["mango","ashoka","bush"]}'${name === "plain-words" ? ' data-add="a red house on the left, a bridge, 3 sheep, a windmill far right"' : ""}`} data-button="true">
       <nav aria-label="Main">
         <a class="name" href="../index.html">MeadowJS</a>
         <a href="../index.html#scenes">Scenes</a>

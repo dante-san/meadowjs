@@ -18,7 +18,8 @@ function page(words: Options = {}, [w, h]: [number, number] = [1440, 400]) {
   let live: ReturnType<typeof createScene> | null = null;
   let moving = true;
   const set = vi.fn((more: Options) => void (words = { ...words, ...more, tune: { ...words.tune, ...more.tune } }));
-  const things = finder({ live: () => live, moving: () => moving, set, show: (again) => again && live?.layout(), listen: () => {} });
+  const things = finder({ live: () => live, moving: () => moving, settings: () => resolve(checked(words)), set, show: (again) => again && live?.layout(), listen: () => {} });
+  things.write(resolve(checked(words)).things);
   const on = () => {
     live = createScene(resolve(checked(words)), false);
     things.again(live);
@@ -88,16 +89,16 @@ describe("find", () => {
     p.on();
     const wrong: [() => unknown, string][] = [
       [() => p.find("unicorns").size(2).color("red").remove(), 'nothing called "unicorns"'],
-      [() => p.find("cows").size("big" as never), "must be a number"],
+      [() => p.find("cows").size("quick"), "must be a number"],
       [() => p.find("cows").size(NaN), "must be a number"],
       [() => p.find("cows").turn(90), "can't be turned"],
       [() => p.find("cows").place({} as never), "written like"],
       [() => p.find("sun").color("red"), "from the mood"],
       [() => p.find("clouds").place({ across: 1 }), "somewhere else"],
       [() => p.find("cows").on("press" as never, () => {}), 'no "press"'],
-      [() => p.add("ducks"), "tune: { ducks: 3 }"],
-      [() => p.add("temple"), "{ temple: true }"],
-      [() => p.add("unicorn").size(2), "to add"],
+      [() => p.find("cows").place("upstairs" as never), 'the word "upstairs"'],
+      [() => p.add("sun"), "has it already"],
+      [() => p.add("unicorn").size(2), "You can add"],
     ];
     for (const [act, says] of wrong) {
       warn.mockClear();

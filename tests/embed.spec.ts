@@ -139,11 +139,27 @@ test("works under a strict security policy, and asks no other site for anything"
   expect(asked.filter((p) => !p.startsWith("image/"))).toEqual(["/", "/meadow.min.js"]);
 });
 
-test("everything written in the guide to changing a scene works as it stands", async ({ page }) => {
+test("a scene in plain words needs no code", async ({ page }) => {
   const said: string[] = [];
   page.on("console", (m) => m.text().startsWith("meadow:") && said.push(m.text()));
-  const code = [...readFileSync("docs/change-anything.md", "utf8").matchAll(/```js\r?\n([\s\S]*?)```/g)].map(([, js]) => `{ ${js} }`);
-  expect(code.length).toBeGreaterThan(6);
+  const errors = await visit(page, `<script src="/meadow.min.js" defer></script><div id="a" data-meadow="riverside" data-add="a hut on the left, 2 sheep, 3 dragons" ${LITE} style="height:300px"></div>`);
+  await running(page, "#a");
+  const count = (name: string) => page.evaluate((name) => {
+    let n = 0;
+    (window as any).meadow("#a").find(name).each(() => n++);
+    return n;
+  }, name);
+  await expect.poll(() => count("hut")).toBe(1);
+  expect(await count("sheep")).toBe(2);
+  expect(said).toEqual([expect.stringContaining("dragons")]);
+  expect(errors).toEqual([]);
+});
+
+for (const guide of ["plain-words", "change-anything"]) test(`everything written in the guide ${guide} works as it stands`, async ({ page }) => {
+  const said: string[] = [];
+  page.on("console", (m) => m.text().startsWith("meadow:") && said.push(m.text()));
+  const code = [...readFileSync(`docs/${guide}.md`, "utf8").matchAll(/```js\r?\n([\s\S]*?)```/g)].map(([, js]) => `{ ${js} }`);
+  expect(code.length).toBeGreaterThan(1);
   const errors = await visit(page, `<script src="/meadow.min.js"></script><div id="header" ${LITE} style="height:300px"></div>
     <script>const scene = meadow("#header", { preset: "vrindavan", tune: { quality: "lite" } });</script>
     ${code.map((js) => `<script>${js}</script>`).join("\n")}`);

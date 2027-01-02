@@ -35,6 +35,8 @@ Before you send it:
 - `src/trees/`, `src/animals/`: one file per kind
 - `src/things/`: the other shapes: the boat, the temple, people
 - `src/global.ts`: the one-file version for a normal script tag
+- `src/ready.ts`: the ready-made house, windmill, sheep and so on, built with the same shapes everyone has
+- `src/say.ts`: reads plain words such as "a red house on the left". A new word is one entry in a list
 - `playground/`: the website. Its playground lists every tree and animal by itself, so yours is there too
 - `docs/`: the guides. The website shows them too: a new one is a file here and a line in `playground/guides.ts`
 

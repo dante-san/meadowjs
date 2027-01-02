@@ -363,6 +363,7 @@ test("the tag works, with words inside and changing words", async ({ page }) => 
     const tag = document.querySelector("meadow-scene")!;
     tag.setAttribute("mood", "night");
     tag.setAttribute("river", "");
+    tag.setAttribute("add", "a hut, 2 sheep");
     tag.removeAttribute("preset");
   });
   expect(await page.locator("meadow-scene > canvas").count()).toBe(1);
@@ -434,6 +435,21 @@ test.describe("the playground", () => {
     await page.locator("#again").click();
     await expect(made(page)).toContainText('data-mood="day" style="height: 360px"');
     expect(errors).toEqual([]);
+  });
+
+  test("puts in what you say, and explains what it doesn't know", async ({ page }) => {
+    await open(page);
+    const words = page.getByRole("textbox", { name: "In your own words" });
+    await words.fill("a big red house on the left");
+    await expect(made(page)).toContainText('data-add="a big red house on the left"');
+    await page.getByRole("button", { name: "a windmill" }).click();
+    await expect(words).toHaveValue("a big red house on the left, a windmill");
+    await expect(made(page)).toContainText('data-add="a big red house on the left, a windmill"');
+    await words.fill("a hut, 3 dragons");
+    await expect(page.locator("#panel [role=status]")).toContainText("dragons");
+    await words.press("Enter"); // stays on the page
+    await words.fill("");
+    await expect(made(page)).not.toContainText("data-add");
   });
 
   test("the link brings back the same scene", async ({ page }) => {

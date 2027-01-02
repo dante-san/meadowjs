@@ -55,8 +55,21 @@ meadow("#header", { mood: "night", life: "calm" });
 | `life`   | `lively`, `calm`, `false`                    | from the preset     |
 | `wind`   | `0` to `1`                                   | `0.5`               |
 | `button` | `true` for a small pause button              | none                |
+| `add`    | `a red house on the left, 3 sheep`           | nothing more        |
 
-In HTML the preset goes in `data-meadow` and the others get `data-` in front: `data-mood="night"`. There is a tag too: `<meadow-scene preset="riverside" mood="dusk"></meadow-scene>`.
+### Say what you want to see
+
+```html
+<div data-meadow="riverside" data-add="a big red house on the left, 3 sheep, a windmill far right"></div>
+```
+
+Plain words, with commas between. There is a house, a hut, a windmill, a bridge, a fence, a well, rocks, and every tree and animal. All the words: [Say what you want to see](docs/plain-words.md).
+
+![A red house on the left, sheep, a bridge over the river and a windmill on the right](docs/plain-words.png)
+
+### In HTML
+
+The preset goes in `data-meadow` and the others get `data-` in front: `data-mood="night"`. There is a tag too: `<meadow-scene preset="riverside" mood="dusk"></meadow-scene>`.
 
 | `meadow` | `riverside` |
 | --- | --- |
@@ -87,19 +100,19 @@ If you add boxes to the page later, call `meadow.scan()` to start them.
 Find something, change it, add to it. No 3D knowledge needed:
 
 ```js
-scene.find("cows").size(1.5).color("white");
-scene.add("palm", { across: 0.3, back: 0.5 });
+scene.add("a small blue hut on the right");
+scene.find("cows").size("big").color("white");
 scene.find("deer").on("click", (deer) => deer.jump());
 ```
 
 Build your own from simple shapes:
 
 ```js
-meadow.make("hut", (hut) => {
-  hut.box(0.6, 0.4, 0.5).color("#e3c79a");
-  hut.roof(0.8, 0.32, 0.62).color("#a4552f").up(0.4);
+meadow.make("tent", (tent) => {
+  tent.roof(0.8, 0.6, 0.7).color("#e0b04a");
+  tent.box(0.2, 0.3, 0.02).color("#5b3a22").front(0.34);
 });
-scene.add("hut", { across: 0.7 });
+scene.add("two red tents on the left");
 ```
 
 `as: "tree"` or `as: "animal"` makes it grow or walk among the others. All of it: [Change anything](docs/change-anything.md), with a whole [working example](examples/change-anything.html).
@@ -114,8 +127,8 @@ meadow("#header", {
 });
 ```
 
-- **How many:** `cows`, `deer`, `peacocks`, `egrets`, `ducks`, `butterflies`, `birds`, `singers`, `diyas`, `lotus`, `trees`. Phones show about half.
-- **Which:** `kinds` (`palm`, `banana`, `mango`, `kadamba`, `ashoka`, `bush`), `boat`, `mountains`
+- **How many:** `cows`, `deer`, `peacocks`, `egrets`, `ducks`, `butterflies`, `birds`, `singers`, `diyas`, `lotus`, `sheep`, `rabbits`, `trees`. Phones show about half.
+- **Which:** `kinds` (`palm`, `banana`, `mango`, `kadamba`, `ashoka`, `bush`, `pine`), `boat`, `mountains`
 - **Size and place:** `riverWidth`, `templeSize` (1 is usual), `templeAt` (0.04 left to 0.4)
 - **Sky:** `colors: { sky: [top, middle, low], sun, night }` for your own colours, or `sky: false` to let your page's background show through
 - **Other:** `seed` (another number, another arrangement of movement), `quality` (`auto`, `lite`, `full`), `still` (one picture, no movement)
@@ -128,7 +141,7 @@ A wrong word never breaks your page: it is left out, and the browser console say
 
 ## It is a good guest
 
-- **Small:** about 40 KB, plus three.js. A site that already uses three.js doesn't load it twice. The one-file version has it inside, about 166 KB.
+- **Small:** about 43 KB, plus three.js. A site that already uses three.js doesn't load it twice. The one-file version has it inside, about 170 KB.
 - **Light:** the 3D starts only when the box comes near the screen, and stops drawing when it is scrolled away, in a hidden tab or paused. Slow computers get a lighter version, and a still picture if even that is too much (your page gets a `meadow:slow` event).
 - **Kind:** people who ask for less motion get a still picture. Screen readers skip it. Moving things should have a way to stop them, so please use `button: true` or put `scene.pause()` on your own button.
 - **Safe:** no 3D in the browser? A small drawn picture shows instead. No tracking, no files loaded from elsewhere, works under a strict security policy.

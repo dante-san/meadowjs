@@ -22,7 +22,7 @@ export function woods(w: World): Part {
   };
   // the meadow's trees, of many kinds and sizes (fewer in lite mode)
   const { treeCount, kinds, trees: density } = w.settings;
-  const mix = treeMix();
+  const mix = treeMix(kinds);
   const usual = kinds ? mix.filter(([kind]) => kinds.includes(kind)) : mix;
   const wanted = treeCount ?? (density ? mix.length : 0);
   const trees = Array.from({ length: w.lite ? Math.ceil(wanted / 2) : wanted }, (_, slot) => {
