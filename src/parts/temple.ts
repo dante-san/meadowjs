@@ -63,11 +63,11 @@ export function tulsiPots(w: World): Part {
     layout: () => {
       const z = w.zAt(0.95) - Math.min(0.4, w.extra * 0.3);
       pots.forEach(({ object: pot, spot }, i) => {
-        if (spot) return;
+        pot.rotation.y = Math.PI / 4;
+        if (spot) return; // someone chose its place
         let x = w.meadowFrom + 0.1 + i * 0.3;
         while (w.inRiver(x, z, 0.2)) x += 0.3;
         pot.position.set(x, 0, z);
-        pot.rotation.y = Math.PI / 4;
       });
     },
   };

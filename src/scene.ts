@@ -1,12 +1,14 @@
-import { type BufferGeometry, type Material, OrthographicCamera, Scene, type Texture } from "three";
+import { type BufferGeometry, type Material, type Object3D, OrthographicCamera, Scene, type Texture } from "three";
+import type { Now } from "./animals/walk";
 import { CAM_DIST, CAM_TILT, TARGET, VIEW_H } from "./core/env";
 import { seeded } from "./core/random";
 import { kit } from "./core/kit";
-import { type Part, type World, seated, thing } from "./core/world";
+import { type Part, type Thing, type World, seated, thing } from "./core/world";
 import type { Palette } from "./land/mood";
 import { type Settings, half } from "./options";
 import { animals } from "./parts/animals";
 import { boatman } from "./parts/boat";
+import { own } from "./parts/own";
 import { devotees } from "./parts/devotees";
 import { plants } from "./parts/plants";
 import { river } from "./parts/river";
@@ -14,12 +16,50 @@ import { sky } from "./parts/sky";
 import { templeOnGhat, templeX, tulsiPots } from "./parts/temple";
 import { woods } from "./parts/trees";
 import { water } from "./parts/water";
-import { parts as added } from "./registry";
+import { type TreeKind, parts as added, animals as animalKinds } from "./registry";
 
 const HORIZON = 0.24; // the screen height where the land meets the hills
 const NARROWEST = 13; // the scene shows at least this many units across, so there is room for it all
 const TALLEST = 12; // … but never more than this many up and down, so things don't get tiny
 const LAND = 4.08; // how deep the land is in a strip, from the hills' foot to the bottom edge
+
+const free = (from: Object3D) =>
+  from.traverse((o) => {
+    const { geometry, material } = o as { geometry?: BufferGeometry; material?: Material | Material[] };
+    (o as { dispose?: () => void }).dispose?.(); // the light's shadow, and shapes drawn many times
+    geometry?.dispose();
+    (Array.isArray(material) ? material : material ? [material] : []).forEach((m) => {
+      (m as { map?: Texture }).map?.dispose();
+      m.dispose();
+    });
+  });
+
+const JUMP = 0.55; // seconds in the air
+const soft = (k: number) => k * k * (3 - 2 * k);
+// What people asked of a thing that takes a moment: growing, gliding to its new place, jumping
+function settle(t: Thing, dt: number) {
+  const { grow, glide, seat } = t;
+  if (grow) {
+    grow.left = Math.max(0, grow.left - dt);
+    t.object.scale.copy(t.base).multiplyScalar(t.size + (grow.from - t.size) * soft(grow.left / grow.over));
+    if (!grow.left) t.grow = undefined;
+  }
+  if (!glide && t.air === undefined) return;
+  seat.position.set(0, 0, 0);
+  if (glide) {
+    if (glide.fresh) glide.from.sub(t.object.position); // how far it still is from its new place
+    glide.fresh = false;
+    glide.left = Math.max(0, glide.left - dt);
+    seat.position.copy(glide.from).multiplyScalar(soft(glide.left / glide.over));
+    if (!glide.left) t.glide = undefined;
+  }
+  if (t.air !== undefined) {
+    t.air += dt;
+    const k = Math.min(1, t.air / JUMP);
+    seat.position.y += 4 * k * (1 - k) * 0.3;
+    if (k === 1) t.air = undefined;
+  }
+}
 
 // The scene itself: which parts it has, laid out for a box of any shape, and moved step by step
 export function createScene(settings: Settings, lite: boolean) {
@@ -77,7 +117,9 @@ export function createScene(settings: Settings, lite: boolean) {
       w.walk = { min, max: Math.max(min + 0.5, Math.min(w.viewW / 2 - 1, min + 5)) };
     },
   });
-  parts.push(animals(w, counts), woods(w));
+  const standing = own(w);
+  const herd = animals(w, counts);
+  parts.push(standing, herd, woods(w));
   if (settings.temple) parts.push(tulsiPots(w));
   if (settings.river) parts.push(water(w, counts));
   if (settings.boat) parts.push(boatman(w));
@@ -88,12 +130,13 @@ export function createScene(settings: Settings, lite: boolean) {
     const before = new Set(w.scene.children);
     parts.push(kind.make(w, counts[name], kit));
     // what it put in the scene itself gets its name, but no seat: it may want to take it out again
-    for (const o of w.scene.children) if (!before.has(o)) w.things.push(thing(name, o, { stands: true }));
+    for (const o of w.scene.children) if (!before.has(o)) w.things.push(thing(name, o, { no: ["jump"] }));
   }
 
   let width = 0;
   let height = 0;
   let time = 0;
+  let after: ((now: Now) => void) | undefined;
 
   const step = (dt: number) => {
     time += dt;
@@ -102,6 +145,8 @@ export function createScene(settings: Settings, lite: boolean) {
     const gust = Math.min(1, Math.max(0.15, 0.55 + 0.25 * Math.sin(t * 0.23) + 0.2 * Math.sin(t * 0.61 + 1.3)));
     w.wind = gust * Math.min(1.6, settings.wind * 2);
     parts.forEach((p) => p.step?.(dt, t));
+    w.things.forEach((thing) => settle(thing, dt));
+    after?.({ dt, t, wind: w.wind, rand: w.rand });
   };
 
   const layout = (newWidth = width, newHeight = height) => {
@@ -124,6 +169,7 @@ export function createScene(settings: Settings, lite: boolean) {
     w.sunX = settings.temple ? templeX(w) + 1.3 : w.xAt(0.135); // between the clouds, as they start
     w.meadowFrom = -w.viewW / 2 - 0.1;
     parts.forEach((p) => p.layout?.());
+    for (const t of w.things) if (t.turn !== null) t.object.rotation.y = (t.turn * Math.PI) / 180;
     step(0);
   };
 
@@ -144,17 +190,22 @@ export function createScene(settings: Settings, lite: boolean) {
       layout();
     },
     time: () => time,
-    dispose: () =>
-      w.scene.traverse((o) => {
-        const { geometry, material } = o as { geometry?: BufferGeometry; material?: Material | Material[] };
-        (o as { dispose?: () => void }).dispose?.(); // the light's shadow, and shapes drawn many times
-        geometry?.dispose();
-        (Array.isArray(material) ? material : material ? [material] : []).forEach((m) => {
-          (m as { map?: Texture }).map?.dispose();
-          m.dispose();
-        });
-      }),
-    /** for the tests: what the parts worked out */
+    dispose: () => free(w.scene),
+    /** One more of something, by its name, or anything else that stands. */
+    add: (kind: string | TreeKind, names: string[], since: number, n: number) => {
+      if (typeof kind === "string" && Object.hasOwn(animalKinds, kind)) herd.add(kind, names, since);
+      else standing.add(kind, names, since, n);
+    },
+    /** Takes something that was added away for good. */
+    drop: (t: Thing) => {
+      t.gone = true;
+      w.scene.remove(t.seat);
+      free(t.object);
+      w.things = w.things.filter((other) => other !== t);
+    },
+    /** Calls this after every step. */
+    after: (fn: (now: Now) => void) => void (after = fn),
+    /** what the parts worked out */
     world: w,
   };
 }

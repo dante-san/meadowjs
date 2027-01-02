@@ -72,7 +72,7 @@ export interface Thing {
   recolor?: (color: ColorRepresentation) => void; // when painting it isn't enough
   resize?: (size: number) => void; // when its scale isn't its own
   grow?: { from: number; left: number; over: number };
-  glide?: { from: Vector3; left: number; over: number };
+  glide?: { from: Vector3; left: number; over: number; fresh: boolean };
   air?: number; // seconds into a jump
 }
 

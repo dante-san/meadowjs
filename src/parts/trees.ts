@@ -1,20 +1,23 @@
 import { type Object3D, Vector2 } from "three";
+import type { Now } from "../animals/walk";
 import { bake } from "../core/bake";
 import { kit } from "../core/kit";
-import type { Part, World } from "../core/world";
+import type { Part, Thing, World } from "../core/world";
 import { treeMix, trees as treeKinds } from "../registry";
 import { TEMPLE_TURN } from "./temple";
 
 interface Standing {
   tree: Object3D;
-  crown: Object3D;
+  crown?: Object3D;
+  step?: (now: Now) => void;
+  thing: Thing;
   slot: number;
 }
 
 export function woods(w: World): Part {
   const make = (kind: string, size: number, seed: number) => {
     const made = treeKinds[kind].make(size, seed, kit);
-    bake(made.tree, [made.crown]);
+    bake(made.tree, [...(made.crown ? [made.crown] : []), ...(made.moving ?? [])]);
     return { ...made, thing: w.put([kind, "trees"], made.tree, { stands: true }) };
   };
   // the meadow's trees, of many kinds and sizes (fewer in lite mode)
@@ -40,15 +43,17 @@ export function woods(w: World): Part {
     const shown = Math.min(trees.length, treeCount === undefined ? Math.round(fits * density) : trees.length);
     const from = w.temple ? Math.max(0.24, (w.meadowFrom + w.viewW / 2) / w.viewW + 0.03) : 0.02;
     const onLane = (x: number, z: number) => w.lanes.some((l) => x > l.min - 0.35 && x < l.max + 0.35 && Math.abs(z - l.z) < 0.3);
-    const dry = (x: number, z: number) => z >= -3.05 && z <= w.zAt(-0.95) && !w.inRiver(x, z, 0.25) && !w.inSand(x, z) && !onLane(x, z);
+    const dry = (x: number, z: number) => z >= -3.05 && z <= w.zAt(-0.95) && !w.inRiver(x, z, 0.25) && !w.inSand(x, z) && !onLane(x, z) && !w.blocked(x, z, 0.2);
     const order = trees.map((t, i) => i).sort((p, q) => ((p * 0.618) % 1) - ((q * 0.618) % 1)); // kinds mixed along the way
-    trees.forEach(({ tree, slot, small }) => {
-      tree.visible = slot < shown;
+    trees.forEach(({ tree, slot, small, thing }) => {
+      tree.visible = slot < shown || Boolean(thing.spot);
+      tree.rotation.y = slot;
+      if (thing.spot) return; // someone chose its place
       const at = order.filter((i) => i < shown).indexOf(slot);
       const f = from + (Math.max(0, at) / Math.max(1, shown - 1)) * (0.98 - from) + ((slot * 13) % 7) / 160;
       let x = w.xAt(f);
       if (!w.temple && Math.abs(x - w.sunX) < 0.9) x = w.sunX + (x < w.sunX ? -0.9 : 0.9); // keep the sun clear
-      const front = small && slot % 3 === 0 && (!w.walk || x < w.walk.min - 0.8 || x > w.walk.max + 0.8);
+      const front = small && slot % 3 === 0 && (!w.walk || x < w.walk.min - 0.8 || x > w.walk.max + 0.8) && !w.blocked(x, w.zAt(0.6), 0.2);
       let z = w.zAt(0.6);
       if (!front) {
         const home = w.zAt(-1.0 - ((slot * 0.618) % 1) * 2.0);
@@ -61,7 +66,6 @@ export function woods(w: World): Part {
         }
       }
       tree.position.set(x, 0, z);
-      tree.rotation.y = slot;
     });
     // the grove: a few small trees on the temple's side of the river (cut off by the bend), low
     // down and off to the sides: none behind the tower or under the sun. Kept clear of the water,
@@ -97,26 +101,31 @@ export function woods(w: World): Part {
       const x = groveX0 + ((k * 0.7548777 + 0.31) % 1) * (groveX1 - groveX0);
       const z = w.zAt(-1.9 + ((k * 0.5698403 + 0.17) % 1) * 2.4);
       if (x > templeX - 0.9 && x < templeX + 3.0) continue; // the tower, and the sun just right of it
-      if (onMeadow(x, z) || w.inRiver(x, z, 0.25) || w.inSand(x, z) || nearTemple(x, z)) continue;
+      if (w.blocked(x, z, 0.2) || onMeadow(x, z) || w.inRiver(x, z, 0.25) || w.inSand(x, z) || nearTemple(x, z)) continue;
       if (spotsTaken.some((q) => Math.hypot(q.x - x, q.y - z) < 0.55)) continue;
       spotsTaken.push(new Vector2(x, z));
     }
-    grove.forEach(({ tree, slot }, i) => {
-      tree.visible = i < spotsTaken.length;
-      if (tree.visible) tree.position.set(spotsTaken[i].x, 0, spotsTaken[i].y);
+    grove.forEach(({ tree, slot, thing }, i) => {
       tree.rotation.y = slot * 1.7;
+      tree.visible = i < spotsTaken.length || Boolean(thing.spot);
+      if (thing.spot) return;
+      if (tree.visible) tree.position.set(spotsTaken[i].x, 0, spotsTaken[i].y);
     });
   };
 
-  const lean = (t: number) => ({ crown, slot }: Standing) => {
+  const lean = (now: Now) => ({ crown, slot, step }: Standing) => {
+    const { t } = now;
+    step?.(now);
+    if (!crown) return;
     crown.rotation.z = -w.wind * 0.07 + Math.sin(t * 2.3 + slot) * 0.02 * (0.3 + w.wind);
     crown.rotation.x = Math.sin(t * 1.7 + slot * 2) * 0.012 * w.wind;
   };
   return {
     layout,
-    step: (_, t) => {
-      trees.forEach(lean(t));
-      grove.forEach(lean(t));
+    step: (dt, t) => {
+      const now: Now = { dt, t, wind: w.wind, rand: w.rand };
+      trees.forEach(lean(now));
+      grove.forEach(lean(now));
     },
   };
 }
