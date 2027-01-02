@@ -4,6 +4,7 @@
 import { addAnimal, addMood, addPart, addScene, addTree } from "./add";
 import { kit } from "./core/kit";
 import { defineElement } from "./element";
+import { make } from "./make";
 import { meadow } from "./meadow";
 import { wordsOn } from "./words";
 
@@ -21,7 +22,7 @@ function scan(root: ParentNode = document) {
   }
 }
 
-const api = Object.assign(meadow, { meadow, scan, addTree, addAnimal, addPart, addScene, addMood, kit });
+const api = Object.assign(meadow, { meadow, scan, make, addTree, addAnimal, addPart, addScene, addMood, kit });
 
 // a page may load this file twice (a theme and a plugin, say): the first one stays in charge
 const first = (globalThis as { meadow?: Partial<typeof api> }).meadow;

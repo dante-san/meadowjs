@@ -5,10 +5,10 @@ import { type AnimalKind, type Many, type PartKind, type SceneWords, type TreeKi
 // Add your own things. Each needs a name; from then on it works like one of ours, in every scene
 // started after that. A name that exists already is replaced.
 
-const fail = (what: string): never => {
+export const fail = (what: string): never => {
   throw new TypeError(`meadow: ${what}`);
 };
-const named = (name: string) => {
+export const named = (name: string) => {
   if (!/^[a-z][a-zA-Z0-9]*$/.test(name)) fail(`"${name}" can't be a name. Use letters and numbers, starting with a small letter.`);
 };
 const isCount = (v: unknown) => typeof v === "number" && v >= 0;
