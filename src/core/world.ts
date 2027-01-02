@@ -1,4 +1,4 @@
-import type { Object3D, Scene, Vector2 } from "three";
+import { Box3, Group, type ColorRepresentation, type Object3D, type Scene, type Vector2, Vector3 } from "three";
 import type { Settings } from "../options";
 import type { Palette } from "../land/mood";
 
@@ -34,6 +34,62 @@ export interface World {
   meadowFrom: number; // left end of the open meadow, past the temple and the river's last bend
   walk: { min: number; max: number } | null; // where the singers walk
   lanes: { z: number; min: number; max: number }[]; // where animals walk, kept clear of trees
+  things: Thing[]; // everything that has a name (see find.ts), our own first, then what was added
+  put: (names: string | string[], object: Object3D, more?: Partial<Thing>) => Thing; // stands it in the scene, under its names
+  taken: { x: number; z: number; r: number; spot: Spot | null }[]; // where someone put something
+  blocked: (x: number, z: number, margin?: number) => boolean; // is something standing there?
+}
+
+/** A place on the land. What you leave out is chosen for you. */
+export interface Spot {
+  /** 0 is the left edge, 1 the right. */
+  across?: number;
+  /** 0 is nearest to us, 1 the foot of the hills. */
+  back?: number;
+  /** Exactly there, even in the water or inside something else. */
+  anywhere?: boolean;
+}
+/** The depth (for `zAt`) of a `back` from 0 to 1. */
+export const depthOf = (back: number) => 0.8 - 3.85 * back;
+
+// One thing with a name. The parts go on placing and turning `object` as they like; what people
+// change from outside (hide, jump, glide) happens to the `seat` it stands in, so neither disturbs
+// the other.
+export interface Thing {
+  names: string[]; // its own kind first, then its groups
+  object: Object3D;
+  seat: Object3D;
+  since: number; // 0: ours; more: added by someone, in this order
+  base: Vector3; // its usual scale
+  size: number;
+  r: number; // how much ground it covers
+  stands?: boolean; // it can be put anywhere on the land, and turned
+  walks?: boolean; // it can be put anywhere, and walks about there
+  spot: Spot | null; // where someone put it
+  turn: number | null; // which way someone turned it
+  gone?: boolean; // taken away
+  no?: string[]; // what can't be done with it
+  recolor?: (color: ColorRepresentation) => void; // when painting it isn't enough
+  resize?: (size: number) => void; // when its scale isn't its own
+  grow?: { from: number; left: number; over: number };
+  glide?: { from: Vector3; left: number; over: number };
+  air?: number; // seconds into a jump
+}
+
+export function thing(names: string | string[], object: Object3D, more: Partial<Thing> = {}): Thing {
+  return { names: [names].flat(), object, seat: object, since: 0, base: object.scale.clone(), size: 1, r: 0.25, spot: null, turn: null, ...more };
+}
+/** Stands it in a seat of its own. */
+export function seated(t: Thing): Thing {
+  t.seat = new Group();
+  t.seat.add(t.object);
+  return t;
+}
+/** How much ground something covers, as the radius of a circle. */
+export function groundOf(object: Object3D) {
+  const size = new Box3().setFromObject(object).getSize(new Vector3());
+  const r = Math.max(size.x, size.z) / 2;
+  return Number.isFinite(r) ? Math.min(1.5, Math.max(0.1, r)) : 0.1;
 }
 
 // One part of the scene (the river, the trees…). It is only built when switched on.
@@ -43,5 +99,3 @@ export interface Part {
   mood?: (m: Palette) => void; // colours
   progress?: (p: number) => void;
 }
-
-export type Thing = Object3D;

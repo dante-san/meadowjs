@@ -1,4 +1,4 @@
-import { AdditiveBlending, Color, DoubleSide, InstancedMesh, Object3D, SphereGeometry, SpriteMaterial } from "three";
+import { AdditiveBlending, Color, DoubleSide, Group, InstancedMesh, Object3D, SphereGeometry, SpriteMaterial } from "three";
 import { mat } from "../core/env";
 import type { Part, World } from "../core/world";
 import { glowTexture } from "../land/sky";
@@ -17,7 +17,7 @@ export function water(w: World, counts: Counts): Part {
   // slowly downstream, glowing (brighter at night)
   const egrets = [0, 1, 2, 3, 4].slice(0, counts.egrets).map((i) => {
     const e = makeEgret();
-    w.scene.add(e.bird);
+    w.put("egrets", e.bird);
     return { ...e, d: 0, side: i % 2 ? 1 : -1, x: 0, z: 0, yaw: 0, wait: 8 + i * 7, flying: false, u: 0, from: null as Spot | null, to: null as Spot | null, placed: false };
   });
   // flocks of three (a duck and her ducklings) and two (a pair) in turn
@@ -30,7 +30,7 @@ export function water(w: World, counts: Counts): Part {
   const flocks = kindsOf.map((kinds, i) => {
       const ducks = kinds.map((duckling) => {
         const duck = makeDuck(duckling);
-        w.scene.add(duck);
+        w.put("ducks", duck);
         return duck;
       });
       return { ducks, d: 0, dir: i % 2 ? -1 : 1, min: 0, max: 1, off: 0, placed: false };
@@ -41,11 +41,11 @@ export function water(w: World, counts: Counts): Part {
   const lotusPetals = new InstancedMesh(PETAL_GEO, mat("#f6a3c0"), BLOOMS * 8);
   const lotusHearts = new InstancedMesh(new SphereGeometry(0.017, 6, 4), mat("#f5c518"), BLOOMS);
   lotusPads.receiveShadow = true;
-  w.scene.add(lotusPads, lotusPetals, lotusHearts);
+  w.put("lotus", new Group().add(lotusPads, lotusPetals, lotusHearts), { no: ["size", "on"], recolor: (c) => lotusPetals.material.color.set(c) });
   const padColors = ["#4f9a42", "#3f8a3a", "#5aa64a"].map((c) => new Color(c));
   const diyaGlow = new SpriteMaterial({ map: glowTexture(), color: "#ffb347", blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 });
   const lamps = makeDiyas(counts.diyas, diyaGlow);
-  if (counts.diyas) w.scene.add(lamps.diyas);
+  if (counts.diyas) w.put("diyas", lamps.diyas, { no: ["size", "on"], recolor: (c) => diyaGlow.color.set(c) });
   const diyas = Array.from({ length: counts.diyas }, (_, i) => {
     return { d: 0, off: (((i * 0.618) % 1) - 0.5) * 0.36, spin: (i % 2 ? 1 : -1) * (0.2 + (i % 3) * 0.1) };
   });

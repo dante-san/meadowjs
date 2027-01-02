@@ -47,7 +47,8 @@ export function river(w: World): Part {
   const sand = new Mesh(new BufferGeometry(), mat("#e6d2a8", { flatShading: false }));
   water.receiveShadow = true;
   sand.receiveShadow = true;
-  w.scene.add(water, sand);
+  w.put("river", water, { no: ["size", "on"] });
+  w.put("sand", sand, { no: ["size", "on"] });
   let widths: number[] = [];
   let shift: number[] = []; // how far its middle is pushed sideways (towards the outside of a bend)
   let sandSpots: { x: number; z: number; r: number }[] = []; // round spots covering the sandbanks

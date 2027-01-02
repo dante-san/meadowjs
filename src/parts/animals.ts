@@ -12,7 +12,7 @@ export function animals(w: World, counts: Counts): Part {
     Array.from({ length: counts[name] ?? 0 }, (_, n) => {
       const made = kind.make(n, kit);
       if (made.moving) bake(made.object, made.moving);
-      w.scene.add(made.object);
+      w.put([name, "animals"], made.object, { walks: true });
       const animal: Animal = { x: 0, min: 0, max: 1, depth: 0, target: 0, wait: 1 + n * 2, yaw: -0.35, go: 0, step: 0, ...made, n };
       return { kind: kind as AnimalKind, animal, placed: false };
     }),

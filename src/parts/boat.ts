@@ -6,7 +6,7 @@ export function boatman(w: World): Part {
   // The boat on the river: progress() says where it is (0 upstream … 1 at the temple's
   // steps, or the far end). Until that is first called it rows slowly up and down by itself.
   const { boat, man, oars, arms: rowArms, tips } = makeBoat();
-  w.scene.add(boat);
+  w.put("boat", boat);
   const voyage = { auto: true, rest: 8, p: 0.35, target: 0.35, speed: 0, row: 0, idle: 5, phase: 0, dir: 1, yaw: Math.PI, path: [] as Vector2[], lens: [0], total: 1, wasIn: false };
   const ripples = [0, 1, 2, 3, 4, 5].map(() => {
     const m = new Mesh(new RingGeometry(0.03, 0.042, 16), new MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, depthWrite: false }));

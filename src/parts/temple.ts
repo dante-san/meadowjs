@@ -1,4 +1,4 @@
-import { Vector2 } from "three";
+import { Group, Vector2 } from "three";
 import type { Part, World } from "../core/world";
 import { RIVER_W } from "../river/shape";
 import { GHAT_H, GHAT_STEPS, GHAT_TREAD, makeGhat } from "../things/ghat";
@@ -21,7 +21,7 @@ export function templeOnGhat(w: World): Part {
   const { temple, waveFlag } = makeTemple();
   temple.scale.setScalar(scale);
   const { ghat, landing } = makeGhat(scale, w.settings.river ? RIVER_W * w.settings.riverWidth : 0);
-  w.scene.add(temple, ghat);
+  w.put("temple", new Group().add(temple, ghat));
   const aarti = w.settings.counts.singers && !w.lite ? makeDevotee("aarti", "#d9661f") : null;
   if (aarti) {
     aarti.person.position.set(landing.x - GHAT_STEPS * GHAT_TREAD - 0.1, GHAT_H, landing.z - 0.12);
@@ -57,13 +57,13 @@ export function templeOnGhat(w: World): Part {
 export function tulsiPots(w: World): Part {
   const pots = [0, 1, 2].map(() => {
     const pot = makeTulsi();
-    w.scene.add(pot);
-    return pot;
+    return w.put("tulsi", pot, { stands: true });
   });
   return {
     layout: () => {
       const z = w.zAt(0.95) - Math.min(0.4, w.extra * 0.3);
-      pots.forEach((pot, i) => {
+      pots.forEach(({ object: pot, spot }, i) => {
+        if (spot) return;
         let x = w.meadowFrom + 0.1 + i * 0.3;
         while (w.inRiver(x, z, 0.2)) x += 0.3;
         pot.position.set(x, 0, z);
