@@ -15,8 +15,7 @@ export function woods(w: World): Part {
   const make = (kind: string, size: number, seed: number) => {
     const made = treeKinds[kind].make(size, seed, kit);
     bake(made.tree, [made.crown]);
-    w.scene.add(made.tree);
-    return made;
+    return { ...made, thing: w.put([kind, "trees"], made.tree, { stands: true }) };
   };
   // the meadow's trees, of many kinds and sizes (fewer in lite mode)
   const { treeCount, kinds, trees: density } = w.settings;

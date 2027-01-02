@@ -2,7 +2,7 @@ import { type BufferGeometry, type Material, OrthographicCamera, Scene, type Tex
 import { CAM_DIST, CAM_TILT, TARGET, VIEW_H } from "./core/env";
 import { seeded } from "./core/random";
 import { kit } from "./core/kit";
-import type { Part, World } from "./core/world";
+import { type Part, type World, seated, thing } from "./core/world";
 import type { Palette } from "./land/mood";
 import { type Settings, half } from "./options";
 import { animals } from "./parts/animals";
@@ -50,6 +50,15 @@ export function createScene(settings: Settings, lite: boolean) {
     meadowFrom: 0,
     walk: null,
     lanes: [],
+    things: [],
+    put: (names, object, more) => {
+      const t = seated(thing(names, object, more));
+      w.scene.add(t.seat);
+      w.things.push(t);
+      return t;
+    },
+    taken: [],
+    blocked: (x, z, margin = 0) => w.taken.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + margin),
   };
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   camera.position.set(TARGET.x, TARGET.y + CAM_DIST * Math.sin(CAM_TILT), TARGET.z + CAM_DIST * Math.cos(CAM_TILT));
@@ -74,7 +83,13 @@ export function createScene(settings: Settings, lite: boolean) {
   if (settings.boat) parts.push(boatman(w));
   if (counts.singers) parts.push(devotees(w, counts));
   parts.push(plants(w, counts));
-  for (const [name, kind] of Object.entries(added)) if (counts[name]) parts.push(kind.make(w, counts[name], kit));
+  for (const [name, kind] of Object.entries(added)) {
+    if (!counts[name]) continue;
+    const before = new Set(w.scene.children);
+    parts.push(kind.make(w, counts[name], kit));
+    // what it put in the scene itself gets its name, but no seat: it may want to take it out again
+    for (const o of w.scene.children) if (!before.has(o)) w.things.push(thing(name, o, { stands: true }));
+  }
 
   let width = 0;
   let height = 0;

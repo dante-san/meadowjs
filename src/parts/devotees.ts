@@ -8,7 +8,7 @@ export function devotees(w: World, counts: Counts): Part {
   const SHADES = ["#d9661f", "#c75b12", "#e0803a", "#cf6a1a"];
   const party = (["drum", "arms", "kartal", "arms"] as const).slice(0, counts.singers).map((kind, i) => {
     const d = makeDevotee(kind, SHADES[i]);
-    w.scene.add(d.person);
+    w.put("singers", d.person);
     return { ...d, i };
   });
   const SPOTS = [

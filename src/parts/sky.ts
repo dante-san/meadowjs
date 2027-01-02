@@ -29,14 +29,15 @@ export function sky(w: World, counts: Counts): Part {
 
   const ground = shadowy(new Mesh(new PlaneGeometry(96, 6), mat("#86b55a")), false, true);
   ground.rotation.x = -Math.PI / 2;
-  w.scene.add(ground);
+  w.put("ground", ground, { no: ["size", "on"] });
 
   // Mountains with mist between them, and clouds: some low, in front of the far peaks so those
   // rise above them, some high in the sky
   const ranges = (w.settings.mountains ? RANGES : []).map((spec) => {
     const r = makeRange(spec);
-    w.scene.add(r.mesh);
-    return { ...r, spec, color: new Color(spec.color) };
+    const color = new Color(spec.color);
+    w.put("mountains", r.mesh, { no: ["size", "on"], recolor: (c) => color.set(c) });
+    return { ...r, spec, color };
   });
   const mistMat = new MeshBasicMaterial({ map: mistTexture(), transparent: true, depthWrite: false });
   [
@@ -46,14 +47,14 @@ export function sky(w: World, counts: Counts): Part {
     const h = (to - from) / Math.cos(CAM_TILT);
     const m = new Mesh(new PlaneGeometry(RANGE_W, h), mistMat);
     m.position.set(0, yAt((from + to) / 2, z), z);
-    w.scene.add(m);
+    w.put(["mist", "mountains"], m, { no: ["size", "on"], recolor: () => {} });
   });
   const clouds = Array.from({ length: 9 }, (_, i) => {
     const low = i % 3 !== 2;
     const material = new SpriteMaterial({ map: cloudTexture(i), transparent: true, depthWrite: false });
     const sprite = new Sprite(material);
     const z = low ? -13.6 : -16;
-    w.scene.add(sprite);
+    w.put("clouds", sprite, { no: ["size", "color"] });
     return {
       sprite,
       z,
@@ -71,18 +72,18 @@ export function sky(w: World, counts: Counts): Part {
   const glow = new Sprite(new SpriteMaterial({ map: glowTexture(), color: "#fde68a", blending: AdditiveBlending, depthWrite: false, transparent: true }));
   glow.scale.setScalar(2);
   sunGroup.add(glow, sunBall);
-  w.scene.add(sunGroup);
+  w.put("sun", sunGroup, { no: ["color"] });
 
   // stars, at night
   const starGeo = new BufferGeometry();
   const starMat = new PointsMaterial({ color: "#ffffff", size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false });
   const stars = new Points(starGeo, starMat);
   stars.frustumCulled = false;
-  w.scene.add(stars);
+  w.put("stars", stars, { no: ["size", "color", "on"] });
 
   const birds = Array.from({ length: counts.birds }, (_, i) => {
     const b = makeBird();
-    w.scene.add(b.bird);
+    w.put("birds", b.bird);
     return { ...b, offset: i * 0.37, speed: 0.06 + (i % 3) * 0.015, sy: 0.95 + (i % 3) * 0.18 };
   });
 
